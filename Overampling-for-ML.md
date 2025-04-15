@@ -111,7 +111,6 @@ caret::confusionMatrix(preds, as.factor(test_data$label))
 ## **Key Applications**  
 
 ### **1. Addressing Class Imbalance**  
-Before|After
 ---|---
 ![](https://via.placeholder.com/150x100?text=Imbalanced)|![](https://via.placeholder.com/150x100?text=Balanced)
 
