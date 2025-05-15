@@ -9,18 +9,8 @@
 ### **From GitHub**  
 ```r
 if (!require("devtools")) install.packages("devtools")  
-devtools::install_github("dsmutin/samovar")  
+devtools::install_github("ctlab/samovar")  
 library(samovaR)  
-```
-
-### **Dependencies**  
-- `tidyverse` (for data manipulation)  
-- `randomForest` (optional, for ML integration)  
-- `umap` (optional, for visualization)  
-
-Ensure all dependencies are installed:  
-```r
-install.packages(c("tidyverse", "randomForest", "umap"))  
 ```
 
 ---
