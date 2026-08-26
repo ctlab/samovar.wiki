@@ -75,6 +75,7 @@ You can also edit the JSON by hand. Unknown extra keys are ignored; keep the nes
   },
   "genomes": {
     "test": ["/path/to/samovar/data/test_genomes"],
+    "taxdump": "path/to/NCBI/taxdump",
     "raw": {"default": "/scratch/samovar/genomes"},
     "processed": {"default": "/scratch/samovar/genomes"},
     "data": {
