@@ -78,7 +78,9 @@ You can also edit the JSON by hand. Unknown extra keys are ignored; keep the nes
     "raw": {"default": "/scratch/samovar/genomes"},
     "processed": {"default": "/scratch/samovar/genomes"},
     "data": {
-      "562": ["", "test", "meta/562.fna"]
+       "10847": ["10847", "GCF_000819615.1", "samovar_database", "GCF_000819615.1.fa.gz"]
+       # format
+       "taxID": ["species_taxid", "NCBI ID", "database ID", "file name"]
     }
   },
   "databases": {
