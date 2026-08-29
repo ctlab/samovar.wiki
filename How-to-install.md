@@ -295,10 +295,12 @@ File: `~/.config/samovar/config.json` (copied to `build/config.json` on install)
 | `opal_path` / `multiqc_path` | Optional report tools |
 | `camisim_path` / `nextflow_path` | CAMISIM checkout and Nextflow |
 | `nanosim_path` / `art_path` / `wgsim_path` | Simulator binaries |
-| `tools.<name>` | Absolute executable for an annotator or helper |
+| `tools.<name>` | Absolute executable for an annotator or helper (`name:version` objects) |
+| `databases.<tool>.<name>` | Annotator index (`path`, `flags`, `lazy-download`, `url`, `version`); import with `samovar tools import --type database` |
 | `tool_envs.<name>` | Conda/module **prefix**; `<prefix>/bin` is used |
 | `path` | Extra prefixes or `bin/` dirs prepended at runtime |
 | `genomes` / `genome_dirs` | NCBI cache and extra assembly libraries |
+| `genomes.taxdump` | NCBI `nodes.dmp` / `names.dmp` (env `SAMOVAR_TAXDUMP`; fallback `databases.taxdump.ncbi`) |
 
 After editing config, re-run `samovar generate` / `prepare` / `exec` so scripts pick up new paths.
 

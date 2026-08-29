@@ -1,6 +1,6 @@
 # `samovar tools import`
 
-Register an executable in the install config (`tools.<name>`) so `prepare` / `exec` / `resolve_executable` find it without a full `./install.sh`.
+Register an executable in the install config (`tools.<name>`) so `prepare` / `exec` / `resolve_executable` find it without a full `./install.sh`. Annotator indexes use the same CLI with `--type database` (writes `databases.*`, not `tools.*`).
 
 ```bash
 samovar tools import \
@@ -17,13 +17,49 @@ samovar tools import \
 | `--env` | | `""` (host) or `conda` (path is a sidecar prefix). Default `""`. |
 | `--exec` | | Binary name (default: `--name`). Used as `prefix/bin/<exec>` when `--exec-path` is a conda env directory. |
 | `--exec-path` | | File, conda prefix, or a name on `PATH`. If omitted, `PATH` is searched for `--exec` then `--name`. |
-| `--type` | `-t` | Stage / `tool_group`. |
-| `--flags` | | Optional extra CLI flags (5th `tools.*` slot; omitted from JSON when empty). |
+| `--type` | `-t` | Stage / `tool_group`, or `database` / `db` to write `databases.*`. |
+| `--tool` | | Annotator that uses this DB (`--type database`). Also accepted as `-n kraken2:dbname`. |
+| `--flags` | | Native CLI flags. For a tool: stored on `tools.*`. For a database: merged into that annotator's extra at prepare. |
+| `--lazy-install` | | Rebuild recipe for a **binary** (`@file` or `-` for stdin). |
+| `--lazy-download` | | Rebuild recipe for a **database** (`@file` / `--lazy-download-file`). |
+| `--url` | | Official archive URL for a database (feeds `lazy-download`). |
+| `--tool-version` | | Version stored in the key (`name:version`). |
 | `--inputs` | `--glob` | Input glob under the run output dir (6th `tools.*` slot). Scoring/viz default: `*annotations`. |
 
-`--type` values: `annotator` (`a`), `reads_generator` (`reads`), `metagenome_generator` (`meta`), `table_reads_generator` (`table`), `scoring` (`score`, `viz`), `reprofiler` (`ml`), `workflow`, `runtime`, `compiler`.
+`--type` values: `annotator` (`a`), `reads_generator` (`reads`), `metagenome_generator` (`meta`), `table_reads_generator` (`table`), `scoring` (`score`, `viz`), `reprofiler` (`ml`), `workflow`, `runtime`, `compiler`, **`database`** (`db`).
 
-Stored row:
+---
+
+## Databases (`--type database`)
+
+Writes `databases.<annotator>.<name:version>` (same object shape as `tools`: `path`, `flags`, `lazy-download`, `url`, `version`). Does **not** go under `tools.*`.
+
+```bash
+samovar tools import --type database \
+  -n standard_8GB --tool kraken2 \
+  --exec-path /path/to/kraken2_db \
+  --tool-version 2025oct \
+  --flags "--memory-mapping" \
+  --url https://genome-idx.s3.amazonaws.com/kraken/k2_standard_08gb_20251015.tar.gz
+```
+
+`-n kraken2:standard_8GB` is the same as `-n standard_8GB --tool kraken2`. `--exec-path` may be a directory, a file (`.qza`, `.fa.gz`), or a centrifuge prefix (`p_compressed+h+v` when `.1.cf` exists). `--lazy-download @fetch.sh` stores a custom rebuild script; if omitted, known official URLs get a curl/tar recipe.
+
+Then prepare uses the indexed **name**, not the filesystem path:
+
+```bash
+samovar prepare --output_dir RUN --kraken2-test "kraken2 standard_8GB"
+```
+
+`flags` on the DB record are native tokens for that classifier and are appended to its command. CLI leftovers after the name (`--kraken2-test "kraken2 standard_8GB --threads 8"`) still apply. `samovar build --type kaiju --index NAME --flags "…"` also registers this object.
+
+`samovar export` (full) packs the tree plus `db-meta/.../lazy-download.sh`; unfold `install.sh` re-imports with `--type database`.
+
+---
+
+## Tools (`--type annotator` and other groups)
+
+Stored row (legacy list form still parses; on disk the preferred form is a `name:version` object):
 
 ```text
 "name": ["env", "workflow", "path", "tool_group"]

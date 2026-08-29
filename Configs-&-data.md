@@ -85,7 +85,16 @@ You can also edit the JSON by hand. Unknown extra keys are ignored; keep the nes
     }
   },
   "databases": {
-    "kraken2": ["standard_8GB", "/path/to/kraken2_db", ""]
+    "kraken2": {
+      "standard_8GB:2025oct": {
+        "path": "/path/to/kraken2_db",
+        "flags": "--memory-mapping",
+        "lazy-download": "#!/bin/bash\ncurl -L … && tar -xzf …",
+        "url": "https://genome-idx.s3.amazonaws.com/kraken/k2_standard_08gb_20251015.tar.gz",
+        "type": "database",
+        "version": "2025oct"
+      }
+    }
   },
   "workflows": {
     "snakemake": ["annotators", "annotation2iss", "read_processing", "database_prep", "iss_test"],
@@ -93,8 +102,17 @@ You can also edit the JSON by hand. Unknown extra keys are ignored; keep the nes
     "conda": ["nanosim"]
   },
   "tools": {
-    "kraken2": ["", "bash", "/path/to/kraken2", "annotator"],
-    "nanosim": ["conda", "nanosim", "/path/to/envs/nanosim", "metagenome_generator"]
+    "kraken2:2.0.7": {
+      "exec": {"env": "", "parser": "bash", "path": "/path/to/kraken2"},
+      "type": "annotator",
+      "lazy-install": "conda install -y bioconda::kraken2",
+      "flags": "",
+      "flags-translate": {"--threads": "--threads", "--cores": "--threads"}
+    },
+    "nanosim": {
+      "exec": {"env": "conda", "parser": "nanosim", "path": "/path/to/envs/nanosim"},
+      "type": "metagenome_generator"
+    }
   }
 }
 ```
@@ -115,7 +133,25 @@ External service credentials. `ncbi_email` is the Entrez contact. Environment `N
 
 #### `databases`
 
-Per-tool index records: `[database_name, database_path, database_flags]`. Flags are extra CLI tokens that index needs (empty if none). A tool may have several rows (list of triples).
+Annotator indexes, nested like `tools`: `databases.<annotator>.<name:version>` objects.
+
+| Field | Meaning |
+|-------|---------|
+| `path` | Directory, file (`.qza`, `.fa.gz`), or centrifuge prefix (`stem` when `stem.1.cf` exists) |
+| `flags` | Native CLI tokens for **that annotator**. At `prepare` they are merged into `AnnotatorConfig.extra` (appended to the classifier command). MetaPhlAn also gets `--bowtie2db <path>` if it is missing. |
+| `lazy-download` | Rebuild recipe (curl/tar) used by `samovar export` / unfold `install.sh` |
+| `url` | Official archive; fills `lazy-download` when the recipe is empty |
+| `version` | Stored in the key as `name:version` (several versions of the same name can coexist) |
+
+Register with `samovar tools import --type database` (see [Custom tools import](Custom-tools-import)). `prepare` accepts the indexed name instead of a filesystem path:
+
+```bash
+samovar prepare --kraken2-test "kraken2 standard_8GB"
+samovar prepare --kaiju-test "kaiju fungi"
+samovar prepare --metaphlan-test "metaphlan jan25"
+```
+
+Legacy `[name, path, flags]` triples still parse. NCBI `nodes.dmp` / `names.dmp` stay in `genomes.taxdump` (env `SAMOVAR_TAXDUMP`); if that is empty, SamovaR also looks at `databases.taxdump.ncbi`.
 
 #### `workflows`
 
@@ -123,11 +159,7 @@ Named workflow engines available on this install (`snakemake` Snakefiles, `nextf
 
 #### `tools`
 
-Every runnable tool, including annotators and generators:
+Every runnable tool, including annotators and generators. Preferred on-disk form is an object keyed `name:version` (`exec`, `type`, `flags`, `lazy-install`, `flags-translate`). Legacy list rows (`["env", "workflow", "path", "group", "flags", "inputs"]`) still parse.
 
-```text
-"name": ["env", "workflow_name", "path", "tool_group"]
-```
-
-If you want to add any tool as the permanent possibility (mainly may be usefull for the custom annotators) you may edit this file with such info
+If you want to add any tool as the permanent possibility (mainly may be usefull for the custom annotators) you may edit this file with such info, or use `samovar tools import`.
 

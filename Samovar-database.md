@@ -52,7 +52,7 @@ samovar prepare --index DIR [DIR ...]   # index in place (no move to the store)
 samovar build --type kaiju --index NAME --flags "..."   # annotator DB row, not genomes
 ```
 
-`prepare --index` records FASTAs under those folders. `build --index` writes `databases.<tool> = [name, path, flags]` for later `samovar prepare --kaiju-test "kaiju NAME"`.
+`prepare --index` records FASTAs under those folders. `build --index` / `samovar tools import --type database` writes `databases.<tool>.<name>` objects (`path`, `flags`, `lazy-download`, `url`, `version`) for later `samovar prepare --kaiju-test "kaiju NAME"`. Legacy `[name, path, flags]` rows still parse. See [Custom tools import](Custom-tools-import) and [Configs & data](Configs-&-data).
 
 ## Conflicts
 
