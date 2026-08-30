@@ -255,32 +255,32 @@ Shipped example: `examples/metagenome_generator/constant_iss.py` (equal taxid co
 
 FASTQ metagenome → trimmed metagenome. **Default is absent**: `setup_reads` / ISS output is treated as already trimmed (the `qc_initial` / `qc_generated` checkpoints are identity copies into `initial_trimmed/` and `regenerated_trimmed/`). Annotators always read the trimmed dirs.
 
-Import with `--type QC` (aliases `qc`, `trim`, `quality`). There is no built-in trimmer; a GC-content filter is the contract example (`tests/tools/gc_filter.py`).
+Import with `--type QC` (aliases `qc`, `trim`, `quality`). Default is identity. Supported short-read trimmer: **fastp** (Illumina / BGI / MGI). A GC-content filter is the Python contract example (`tests/tools/gc_filter.py`).
 
 ```bash
+# fastp (Illumina/BGI): lazy-install if the binary is not on PATH yet
+samovar tools import -n fastp --type QC \
+  --exec-path fastp \
+  --lazy-install 'conda install -y bioconda::fastp' \
+  --pytest
+
+samovar prepare --output_dir RUN --qc fastp \
+  --flags qc "--thread 8" \
+  --kraken2-test "kraken2 /db"
+
+# hybrid: fastp on Illumina/BGI postfixes, identity on ONT
+samovar prepare --output_dir RUN --qc fastp \
+  --qc-postfix ont:identity \
+  --kraken2-test "kraken2 /db"
+
 samovar tools import -n gc_filter \
   --exec-path tests/tools/gc_filter.py --type QC \
   --flags "--min-gc 0.3 --max-gc 0.7"
-
-# same tool on initial and generated reads
-samovar prepare --output_dir RUN --qc gc_filter \
-  --flags qc "--min-gc 0.35 --max-gc 0.65" \
-  --kraken2-test "kraken2 /db"
-
-# different tools per stage
-samovar prepare --output_dir RUN \
-  --qc-initial gc_filter --qc-generated none \
-  --kraken2-test "kraken2 /db"
-
-# hybrid: different QC per filename postfix (illumina / ont / …)
-samovar prepare --output_dir RUN --qc gc_filter \
-  --qc-postfix illumina:gc_filter --qc-postfix ont:identity \
-  --kraken2-test "kraken2 /db"
 ```
 
-`--qc NAME` sets both stages. `--qc-initial` / `--qc-generated` override one side (`none` / `identity` / omit = identity). `--qc-postfix illumina:NAME` (repeatable) picks the tool from `{sample}_{postfix}_R1.fastq` before the stage default. `--flags qc "…"` applies to every QC tool; `--flags gc_filter "…"` only to that name.
+`--qc fastp` (aliases `--qc illumina` / `--qc bgi` once `fastp` is imported) sets both stages and fills `qc_postfix` for `illumina` / `bgi` / `mgi`. `--qc-initial` / `--qc-generated` override one side (`none` / `identity` / omit = identity). `--qc-postfix ont:identity` keeps long reads untrimmed. `--flags qc "…"` applies to every QC tool; `--flags fastp "…"` only to fastp. Native fastp flags (`-i/-I` in, `-o/-O` out, `--thread`) are used; `--threads` is translated to `--thread`.
 
-Checkpoints: `qc_initial` (after `setup_reads`), `qc_generated` (after `sort_reads`). YAML keys: `qc`, `qc_initial`, `qc_generated`, `qc_postfix: {illumina: gc_filter}`.
+Checkpoints: `qc_initial` (after `setup_reads`), `qc_generated` (after `sort_reads`). YAML keys: `qc`, `qc_initial`, `qc_generated`, `qc_postfix: {illumina: fastp, bgi: fastp}`.
 
 **Preferred contract — Python module** (`--exec-path` ends in `.py`):
 
@@ -304,7 +304,7 @@ Alternatively `class QC` with `trim` / `run`. Use `if __name__ == "__main__"` so
 | `-o` | Output **directory** (same filenames as the inputs) |
 | extra | Import `--flags` then prepare `--flags qc\|NAME` (`--min-gc` / `--max-gc` for the GC example) |
 
-`samovar tools import --pytest` runs `tests/test_tool_contracts.py::test_qc_contract`.
+**fastp** is a native binary, not this CLI: SamovaR calls `fastp -i R1 -I R2 -o dest_R1 -O dest_R2 --thread N` (plus import/prepare extra flags). `samovar tools import --pytest` runs `tests/test_tool_contracts.py::test_qc_contract` against either a Python `trim()` or a fastp-style binary.
 
 ### `table_reads_generator`
 
