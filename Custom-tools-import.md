@@ -255,21 +255,31 @@ Shipped example: `examples/metagenome_generator/constant_iss.py` (equal taxid co
 
 FASTQ metagenome → trimmed metagenome. **Default is absent**: `setup_reads` / ISS output is treated as already trimmed (the `qc_initial` / `qc_generated` checkpoints are identity copies into `initial_trimmed/` and `regenerated_trimmed/`). Annotators always read the trimmed dirs.
 
-Import with `--type QC` (aliases `qc`, `trim`, `quality`). Default is identity. Supported short-read trimmer: **fastp** (Illumina / BGI / MGI). A GC-content filter is the Python contract example (`tests/tools/gc_filter.py`).
+Import with `--type QC` (aliases `qc`, `trim`, `quality`). Default is identity. Native short-read trimmers: **fastp**, **Trimmomatic**, **Cutadapt** (Illumina / BGI / MGI postfix is filled automatically). A GC-content filter is the Python contract example (`tests/tools/gc_filter.py`).
 
 ```bash
-# fastp (Illumina/BGI): lazy-install if the binary is not on PATH yet
+# fastp / Trimmomatic / Cutadapt: lazy-install if the binary is not on PATH yet
 samovar tools import -n fastp --type QC \
   --exec-path fastp \
   --lazy-install 'conda install -y bioconda::fastp' \
+  --pytest
+
+samovar tools import -n trimmomatic --type QC \
+  --exec-path trimmomatic \
+  --lazy-install 'conda install -y bioconda::trimmomatic' \
+  --pytest
+
+samovar tools import -n cutadapt --type QC \
+  --exec-path cutadapt \
+  --lazy-install 'conda install -y bioconda::cutadapt' \
   --pytest
 
 samovar prepare --output_dir RUN --qc fastp \
   --flags qc "--thread 8" \
   --kraken2-test "kraken2 /db"
 
-# hybrid: fastp on Illumina/BGI postfixes, identity on ONT
-samovar prepare --output_dir RUN --qc fastp \
+# hybrid: short-read QC on Illumina/BGI postfixes, identity on ONT
+samovar prepare --output_dir RUN --qc cutadapt \
   --qc-postfix ont:identity \
   --kraken2-test "kraken2 /db"
 
@@ -278,7 +288,13 @@ samovar tools import -n gc_filter \
   --flags "--min-gc 0.3 --max-gc 0.7"
 ```
 
-`--qc fastp` (aliases `--qc illumina` / `--qc bgi` once `fastp` is imported) sets both stages and fills `qc_postfix` for `illumina` / `bgi` / `mgi`. `--qc-initial` / `--qc-generated` override one side (`none` / `identity` / omit = identity). `--qc-postfix ont:identity` keeps long reads untrimmed. `--flags qc "…"` applies to every QC tool; `--flags fastp "…"` only to fastp. Native fastp flags (`-i/-I` in, `-o/-O` out, `--thread`) are used; `--threads` is translated to `--thread`.
+`--qc fastp` (aliases `--qc illumina` / `--qc bgi` once `fastp` is imported), `--qc trimmomatic`, or `--qc cutadapt` sets both stages and fills `qc_postfix` for `illumina` / `bgi` / `mgi`. `--qc-initial` / `--qc-generated` override one side (`none` / `identity` / omit = identity). `--qc-postfix ont:identity` keeps long reads untrimmed. `--flags qc "…"` applies to every QC tool; `--flags fastp "…"` / `--flags trimmomatic "…"` / `--flags cutadapt "…"` only to that name.
+
+Native CLIs (plus import/prepare extra flags; `--threads` is translated):
+
+- **fastp**: `fastp -i R1 -I R2 -o dest_R1 -O dest_R2 --thread N`
+- **Trimmomatic**: `trimmomatic PE -threads N R1 R2 dest_R1 unpaired1 dest_R2 unpaired2 MINLEN:1` (default step if none given)
+- **Cutadapt**: `cutadapt --cores N -a … -A … -o dest_R1 -p dest_R2 R1 R2` (dummy poly-G adapter if none given)
 
 Checkpoints: `qc_initial` (after `setup_reads`), `qc_generated` (after `sort_reads`). YAML keys: `qc`, `qc_initial`, `qc_generated`, `qc_postfix: {illumina: fastp, bgi: fastp}`.
 
@@ -304,7 +320,7 @@ Alternatively `class QC` with `trim` / `run`. Use `if __name__ == "__main__"` so
 | `-o` | Output **directory** (same filenames as the inputs) |
 | extra | Import `--flags` then prepare `--flags qc\|NAME` (`--min-gc` / `--max-gc` for the GC example) |
 
-**fastp** is a native binary, not this CLI: SamovaR calls `fastp -i R1 -I R2 -o dest_R1 -O dest_R2 --thread N` (plus import/prepare extra flags). `samovar tools import --pytest` runs `tests/test_tool_contracts.py::test_qc_contract` against either a Python `trim()` or a fastp-style binary.
+**fastp / Trimmomatic / Cutadapt** are native binaries, not the generic `-i/-I/-o dir` CLI. `samovar tools import --pytest` runs `tests/test_tool_contracts.py::test_qc_contract` against a Python `trim()` or one of those binaries.
 
 ### `table_reads_generator`
 
