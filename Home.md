@@ -1,6 +1,6 @@
 # **SAMOVAR** 
 
-* Metagenomic ensemble taxonomic annotation, cross-validation, and ML re-profiling *
+*Metagenomic ensemble taxonomic annotation, cross-validation, and ML re-profiling*
 
 SAMOVAR is a **workflow** for ensemble taxonomic annotation: several classifiers on the same reads, cross-validation, in-silico community regeneration, scoring, and a supervised re-profiler. The optional R package (`samovaR` / `samovar_boil`) is a separate abundance-table generator on the [`r-package`](https://github.com/ctlab/samovar/tree/r-package) branch — not this tree.
 
