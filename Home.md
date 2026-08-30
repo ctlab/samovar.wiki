@@ -1,131 +1,60 @@
-# **samova.R** – Metagenomic Data Generation and Analysis  
+# **SAMOVAR** 
 
-*A tool for generating synthetic metagenomic samples with realistic taxonomic profiles, designed for benchmarking, machine learning augmentation, and ecological modeling.*  
+* Metagenomic ensemble taxonomic annotation, cross-validation, and ML re-profiling *
+
+SAMOVAR is a **workflow** for ensemble taxonomic annotation: several classifiers on the same reads, cross-validation, in-silico community regeneration, scoring, and a supervised re-profiler. The optional R package (`samovaR` / `samovar_boil`) is a separate abundance-table generator on the [`r-package`](https://github.com/ctlab/samovar/tree/r-package) branch — not this tree.
+
+Start with install and a toy run, then come back here when you need a specific piece (config, databases, custom tools, scores).
+
+```bash
+./install.sh
+bash examples/toy/pipeline.sh
+```
+
+Worked examples (toy, scoring, reprofiling, phage DBs, realistic NCBI): **[examples/README.md](https://github.com/ctlab/samovar/blob/main/examples/README.md)** in the repo (`examples/README.md`).
 
 ---
 
-## **Installation**  
+## Where to look
 
-### **From GitHub**  
-```r
-if (!require("devtools")) install.packages("devtools")  
-devtools::install_github("ctlab/samovar")  
-library(samovaR)  
-```
+### Setup and data
 
----
+| Page | What is there |
+|------|----------------|
+| [How to install](https://github.com/ctlab/samovar/wiki/How-to-install) | Core `./install.sh`, optional extras (OPAL, MultiQC, CAMISIM, NanoSim, ART, R), sidecar conda envs, config cheat sheet. |
+| [Configs & data](https://github.com/ctlab/samovar/wiki/Configs-&-data) | `~/.config/samovar/config.json`: compilers, `genomes`, **`databases.<tool>.<name:version>`**, `tools` objects, lazy-install / lazy-download. |
+| [SAMOVAR database](https://github.com/ctlab/samovar/wiki/Samovar-database) | Genome **library** (`SAMOVAR_DATABASE`, `genomes.data`, `reindex`). Different from annotator indexes. |
+| [Custom tools import](https://github.com/ctlab/samovar/wiki/Custom-tools-import) | `samovar tools import`: annotators, reads/table/meta generators, scoring, ML; **`--type database`** for Kraken2/Kaiju/… indexes. Contracts (I/O flags). |
 
-## **Basic Usage**  
+### Pipeline
 
-### **1. Downloading Data from GMrepo**  
-Fetch metagenomic data using `GMrepo_type2data()`. Specify filters to refine your dataset.  
+| Page | What is there |
+|------|----------------|
+| [Metagenome (re-)generation](https://github.com/ctlab/samovar/wiki/Metagenome-(re‐)generation) | Table regeneration (`direct` / bootstrap / VAE / …) vs simulating FASTQ from those tables; where files land under `--output_dir`. |
+| [How we score](https://github.com/ctlab/samovar/wiki/How-we-score) | Per-read vs profile (OPAL-style) metrics, plot files, `--rank`, optional OPAL CLI. |
+| [Oversampling for ML](https://github.com/ctlab/samovar/wiki/Oversampling-for-ML) | Why regenerated communities exist and how they feed the re-profiler. |
+| [Manual: abundance table generation with R](https://github.com/ctlab/samovar/wiki/Manual:-abundance-table-generation-with-R) | `samovaR` / GMrepo / `samovar_boil` (R branch). Install with `./install.sh R-package`. |
 
-```r
-data <- GMrepo_type2data(
-  mesh_ids = "D006262",       # Disease MeSH ID (optional)  
-  number_to_process = 1500,   # Max samples to retrieve  
-  threshold_amount = 0.0001,  # Min abundance threshold  
-  threshold_samples = 5,      # Min samples per species  
-  threshold_species = 5       # Min species per sample  
-)
-```
+### Examples (repo, not wiki pages)
 
-### **2. Preprocessing**  
-Trim low-abundance species and normalize data for analysis.  
-
-```r
-filtered_data <- teatree_trim(
-  data,  
-  threshold_amount = 0.0001,  
-  threshold_samples = 5,  
-  threshold_species = 5  
-)
-```
-
-### **3. Normalization & Clustering**  
-Apply log-transform normalization and cluster species into functional groups.  
-
-```r
-normalized_data <- tealeaves_pack(filtered_data)  
-clustered_data <- teabag_brew(
-  normalized_data,  
-  min_cluster_size = 30,  # Minimum species per cluster  
-  max_cluster_size = 150  # Maximum species per cluster  
-)
-```
-
-### **4. Generate Synthetic Samples**  
-Use `samovar_boil()` to create artificial metagenomic communities.  
-
-```r
-synthetic_data <- concotion_pour(clustered_data) %>%  
-  samovar_boil(N = 500)  # Generate 500 synthetic samples  
-```
-
-### **5. Visualization**  
-Plot taxonomic composition with `viz_composition()`.  
-
-```r
-viz_composition(
-  synthetic_data,  
-  type = "tile",       # "tile", "bar", or "heatmap"  
-  interactive = TRUE,  # Interactive plot (if supported)  
-  top = 20            # Display top 20 species  
-)
-```
+| Example | What it shows |
+|--------|----------------|
+| Full list | [examples/README.md](https://github.com/ctlab/samovar/blob/main/examples/README.md) |
+| `examples/toy/` | generate → prepare → exec |
+| `examples/scoring/` | Choosing and comparing annotators |
+| `examples/reprofiling/` | Custom ML reprofiler |
+| `examples/phage/` | Named databases and `reindex` |
+| `examples/databases_comparison/` | Same community, several Kraken2 indexes |
+| `examples/realistic/` | NCBI genomes with public Kraken2/Kaiju indexes |
 
 ---
 
-## **Machine Learning Integration**  
+## Typical path
 
-### **Augment Training Data**  
-Generate synthetic samples to improve classifier performance.  
+1. [How to install](https://github.com/ctlab/samovar/wiki/How-to-install) → `./install.sh`
+2. [examples/README.md](https://github.com/ctlab/samovar/blob/main/examples/README.md) → `bash examples/toy/pipeline.sh`
+3. Point classifiers at indexes: [Custom tools import](https://github.com/ctlab/samovar/wiki/Custom-tools-import#databases---type-database) (`--type database`) and [Configs & data](https://github.com/ctlab/samovar/wiki/Configs-&-data)
+4. Genome cache / reindex: [SAMOVAR database](https://github.com/ctlab/samovar/wiki/Samovar-database)
+5. Scores and regeneration: [How we score](https://github.com/ctlab/samovar/wiki/How-we-score), [Metagenome (re-)generation](https://github.com/ctlab/samovar/wiki/Metagenome-(re‐)generation)
 
-```r
-# Combine real and synthetic data  
-training_data <- rbind(real_data, synthetic_data$data)  
-
-# Train a Random Forest model  
-model <- randomForest(  
-  y = training_data$label,  
-  x = training_data[, -ncol(training_data)],  
-  importance = TRUE  
-)  
-```
-
-### **Evaluate Performance**  
-Compare model accuracy with and without synthetic data.  
-
-```r
-predictions <- predict(model, test_data)  
-confusionMatrix(predictions, test_data$label)  
-```
-
----
-
-## **Advanced Features**  
-
-- **Custom Normalization**: Replace `tealeaves_pack()` with a user-defined function.  
-- **Cluster Optimization**: Adjust `min_cluster_size` and `max_cluster_size` for finer grouping.  
-- **Web Interface**: Launch the Shiny app with `samovar_browse()`.  
-
----
-
-## **Troubleshooting**  
-
-- **Error: Missing species/samples?** → Adjust `threshold_` parameters in `teatree_trim()`.  
-- **Slow clustering?** → Reduce `max_cluster_size`.  
-- **Poor ML performance?** → Increase synthetic sample count (`N` in `samovar_boil()`).  
-
----
-
-## **Contribute & Cite**  
-
-- **GitHub**: [github.com/dsmutin/samovar](https://github.com/dsmutin/samovar)  
-- **Citation**: If used in research, cite the repository and related papers.  
-
---- 
-
-📌 **Tip**: For detailed examples, see the `examples/` folder in the repository.  
-
-🚀 **Happy metagenomic modeling!**
+Source tree: [github.com/ctlab/samovar](https://github.com/ctlab/samovar). Cite SamovaR **and** every annotator you ran in the ensemble.
