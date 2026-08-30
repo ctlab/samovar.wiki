@@ -255,7 +255,7 @@ Shipped example: `examples/metagenome_generator/constant_iss.py` (equal taxid co
 
 FASTQ metagenome → trimmed metagenome. **Default is absent**: `setup_reads` / ISS output is treated as already trimmed (the `qc_initial` / `qc_generated` checkpoints are identity copies into `initial_trimmed/` and `regenerated_trimmed/`). Annotators always read the trimmed dirs.
 
-Import with `--type QC` (aliases `qc`, `trim`, `quality`). Default is identity. Native short-read trimmers: **fastp**, **Trimmomatic**, **Cutadapt** (Illumina / BGI / MGI postfix is filled automatically). A GC-content filter is the Python contract example (`tests/tools/gc_filter.py`).
+Import with `--type QC` (aliases `qc`, `trim`, `quality`). Default is identity. Native short-read trimmers: **fastp**, **Trimmomatic**, **Cutadapt** (Illumina / BGI / MGI postfix). ONT: **Chopper**, **NanoFilt** (`ont` / `nanosim3` postfix). A GC-content filter is the Python contract example (`tests/tools/gc_filter.py`).
 
 ```bash
 # fastp / Trimmomatic / Cutadapt: lazy-install if the binary is not on PATH yet
@@ -274,13 +274,23 @@ samovar tools import -n cutadapt --type QC \
   --lazy-install 'conda install -y bioconda::cutadapt' \
   --pytest
 
+samovar tools import -n chopper --type QC \
+  --exec-path chopper \
+  --lazy-install 'conda install -y bioconda::chopper' \
+  --pytest
+
+samovar tools import -n nanofilt --type QC \
+  --exec-path NanoFilt \
+  --lazy-install 'conda install -y bioconda::nanofilt' \
+  --pytest
+
 samovar prepare --output_dir RUN --qc fastp \
   --flags qc "--thread 8" \
   --kraken2-test "kraken2 /db"
 
-# hybrid: short-read QC on Illumina/BGI postfixes, identity on ONT
-samovar prepare --output_dir RUN --qc cutadapt \
-  --qc-postfix ont:identity \
+# hybrid: short-read QC on Illumina, Chopper on ONT
+samovar prepare --output_dir RUN --qc fastp \
+  --qc-postfix ont:chopper \
   --kraken2-test "kraken2 /db"
 
 samovar tools import -n gc_filter \
@@ -288,15 +298,16 @@ samovar tools import -n gc_filter \
   --flags "--min-gc 0.3 --max-gc 0.7"
 ```
 
-`--qc fastp` (aliases `--qc illumina` / `--qc bgi` once `fastp` is imported), `--qc trimmomatic`, or `--qc cutadapt` sets both stages and fills `qc_postfix` for `illumina` / `bgi` / `mgi`. `--qc-initial` / `--qc-generated` override one side (`none` / `identity` / omit = identity). `--qc-postfix ont:identity` keeps long reads untrimmed. `--flags qc "…"` applies to every QC tool; `--flags fastp "…"` / `--flags trimmomatic "…"` / `--flags cutadapt "…"` only to that name.
+`--qc fastp` (aliases `--qc illumina` / `--qc bgi` once `fastp` is imported), `--qc trimmomatic`, or `--qc cutadapt` fills `qc_postfix` for `illumina` / `bgi` / `mgi`. `--qc chopper` (aliases `--qc ont` / `--qc nanopore`) or `--qc nanofilt` fills `ont` / `nanosim3`. `--qc-initial` / `--qc-generated` override one side (`none` / `identity` / omit = identity). `--flags qc "…"` applies to every QC tool; `--flags chopper "…"` / `--flags nanofilt "…"` only to that name.
 
 Native CLIs (plus import/prepare extra flags; `--threads` is translated):
 
 - **fastp**: `fastp -i R1 -I R2 -o dest_R1 -O dest_R2 --thread N`
 - **Trimmomatic**: `trimmomatic PE -threads N R1 R2 dest_R1 unpaired1 dest_R2 unpaired2 MINLEN:1` (default step if none given)
 - **Cutadapt**: `cutadapt --cores N -a … -A … -o dest_R1 -p dest_R2 R1 R2` (dummy poly-G adapter if none given)
+- **Chopper** / **NanoFilt**: stdin FASTQ → stdout (SE; R1 and R2 filtered independently). Defaults `-q 0 -l 1` so the contract keeps short reads. Chopper gets `--threads N`.
 
-Checkpoints: `qc_initial` (after `setup_reads`), `qc_generated` (after `sort_reads`). YAML keys: `qc`, `qc_initial`, `qc_generated`, `qc_postfix: {illumina: fastp, bgi: fastp}`.
+Checkpoints: `qc_initial` (after `setup_reads`), `qc_generated` (after `sort_reads`). YAML keys: `qc`, `qc_initial`, `qc_generated`, `qc_postfix: {illumina: fastp, ont: chopper}`.
 
 **Preferred contract — Python module** (`--exec-path` ends in `.py`):
 
@@ -320,7 +331,7 @@ Alternatively `class QC` with `trim` / `run`. Use `if __name__ == "__main__"` so
 | `-o` | Output **directory** (same filenames as the inputs) |
 | extra | Import `--flags` then prepare `--flags qc\|NAME` (`--min-gc` / `--max-gc` for the GC example) |
 
-**fastp / Trimmomatic / Cutadapt** are native binaries, not the generic `-i/-I/-o dir` CLI. Import `--flags` (and `--flags-translate`, `--lazy-install`) are appended after SamovaR fills inputs/outputs, threads, and sidecar reports (`*.fastp.json` / `*.cutadapt.json` / `*.trimlog`). `samovar tools import --pytest` runs `tests/test_tool_contracts.py::test_qc_contract`. CLI adapters for that check (when the real binary is not on PATH) live in `tests/tools/fastp`, `tests/tools/cutadapt`, and `tests/tools/trimmomatic`.
+**fastp / Trimmomatic / Cutadapt / Chopper / NanoFilt** are native binaries, not the generic `-i/-I/-o dir` CLI. Import `--flags` (and `--flags-translate`, `--lazy-install`) are appended after SamovaR fills inputs/outputs and threads. Sidecar reports: `*.fastp.json`, `*.cutadapt.json`, `*.trimlog`. `samovar tools import --pytest` runs `tests/test_tool_contracts.py::test_qc_contract`. CLI adapters: `tests/tools/fastp`, `cutadapt`, `trimmomatic`, `chopper`, `nanofilt`.
 
 ### `table_reads_generator`
 
