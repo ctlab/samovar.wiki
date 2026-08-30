@@ -26,7 +26,7 @@ samovar tools import \
 | `--tool-version` | | Version stored in the key (`name:version`). |
 | `--inputs` | `--glob` | Input glob under the run output dir (6th `tools.*` slot). Scoring/viz default: `*annotations`. |
 
-`--type` values: `annotator` (`a`), `reads_generator` (`reads`), `metagenome_generator` (`meta`), `table_reads_generator` (`table`), `scoring` (`score`, `viz`), `reprofiler` (`ml`), `workflow`, `runtime`, `compiler`, **`database`** (`db`).
+`--type` values: `annotator` (`a`), `reads_generator` (`reads`), `metagenome_generator` (`meta`), `qc` (`QC`, `trim`), `table_reads_generator` (`table`), `scoring` (`score`, `viz`), `reprofiler` (`ml`), `annotation_converter` (`converter`), `workflow`, `runtime`, `compiler`, **`database`** (`db`).
 
 ---
 
@@ -84,7 +84,7 @@ samovar prepare --output_dir RUN \
   --flags table_reads_generator "--distribution replicates"
 ```
 
-`--flags annotator "…"` applies to every annotator in that prepare. `--flags myclf "…"` applies only to the run whose `type` / `run_name` / command basename is `myclf`. Same for `--flags table_reads_generator` vs `--flags myboil` / `--flags camisim-table`, `--flags reads_generator` vs `--flags iss` / `--flags myreads`, `--flags metagenome_generator` vs `--flags constant_iss` / `--flags camisim`, `--flags scoring` / `--flags viz` vs `--flags counts`, and `--flags ml` / `--flags reprofiler` vs `--flags linear` / `--flags random_forest`.
+`--flags annotator "…"` applies to every annotator in that prepare. `--flags myclf "…"` applies only to the run whose `type` / `run_name` / command basename is `myclf`. Same for `--flags table_reads_generator` vs `--flags myboil` / `--flags camisim-table`, `--flags reads_generator` vs `--flags iss` / `--flags myreads`, `--flags metagenome_generator` vs `--flags constant_iss` / `--flags camisim`, `--flags qc` / `--flags trim` vs `--flags gc_filter`, `--flags scoring` / `--flags viz` vs `--flags counts`, and `--flags ml` / `--flags reprofiler` vs `--flags linear` / `--flags random_forest`.
 
 ```bash
 # Native classifier already on PATH
@@ -250,6 +250,61 @@ samovar prepare --output_dir RUN --metagenome_generator constant_iss \
 If `NAME` is not in the install config with group `metagenome_generator`, generate and prepare **error**.
 
 Shipped example: `examples/metagenome_generator/constant_iss.py` (equal taxid counts + ISS).
+
+### `qc`
+
+FASTQ metagenome → trimmed metagenome. **Default is absent**: `setup_reads` / ISS output is treated as already trimmed (the `qc_initial` / `qc_generated` checkpoints are identity copies into `initial_trimmed/` and `regenerated_trimmed/`). Annotators always read the trimmed dirs.
+
+Import with `--type QC` (aliases `qc`, `trim`, `quality`). There is no built-in trimmer; a GC-content filter is the contract example (`tests/tools/gc_filter.py`).
+
+```bash
+samovar tools import -n gc_filter \
+  --exec-path tests/tools/gc_filter.py --type QC \
+  --flags "--min-gc 0.3 --max-gc 0.7"
+
+# same tool on initial and generated reads
+samovar prepare --output_dir RUN --qc gc_filter \
+  --flags qc "--min-gc 0.35 --max-gc 0.65" \
+  --kraken2-test "kraken2 /db"
+
+# different tools per stage
+samovar prepare --output_dir RUN \
+  --qc-initial gc_filter --qc-generated none \
+  --kraken2-test "kraken2 /db"
+
+# hybrid: different QC per filename postfix (illumina / ont / …)
+samovar prepare --output_dir RUN --qc gc_filter \
+  --qc-postfix illumina:gc_filter --qc-postfix ont:identity \
+  --kraken2-test "kraken2 /db"
+```
+
+`--qc NAME` sets both stages. `--qc-initial` / `--qc-generated` override one side (`none` / `identity` / omit = identity). `--qc-postfix illumina:NAME` (repeatable) picks the tool from `{sample}_{postfix}_R1.fastq` before the stage default. `--flags qc "…"` applies to every QC tool; `--flags gc_filter "…"` only to that name.
+
+Checkpoints: `qc_initial` (after `setup_reads`), `qc_generated` (after `sort_reads`). YAML keys: `qc`, `qc_initial`, `qc_generated`, `qc_postfix: {illumina: gc_filter}`.
+
+**Preferred contract — Python module** (`--exec-path` ends in `.py`):
+
+```python
+from typing import Dict, List, Optional
+
+def trim(r1: str, r2: Optional[str], dest_r1: str, dest_r2: Optional[str], config: dict) -> List[str]:
+    # config may include min_gc / max_gc and extra_argv from --flags qc
+    # write dest_r1 / dest_r2 (empty files are allowed); keep mates in lockstep
+    return [dest_r1] + ([dest_r2] if dest_r2 else [])
+```
+
+Alternatively `class QC` with `trim` / `run`. Use `if __name__ == "__main__"` so import does not run a CLI.
+
+**CLI fallback** if there is no `trim()`:
+
+| Flag | Value |
+|------|--------|
+| `-i` | R1 FASTQ |
+| `-I` | R2 FASTQ (optional) |
+| `-o` | Output **directory** (same filenames as the inputs) |
+| extra | Import `--flags` then prepare `--flags qc\|NAME` (`--min-gc` / `--max-gc` for the GC example) |
+
+`samovar tools import --pytest` runs `tests/test_tool_contracts.py::test_qc_contract`.
 
 ### `table_reads_generator`
 

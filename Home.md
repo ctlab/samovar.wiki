@@ -24,7 +24,7 @@ Worked examples (toy, scoring, reprofiling, phage DBs, realistic NCBI): **[examp
 | [How to install](https://github.com/ctlab/samovar/wiki/How-to-install) | Core `./install.sh`, optional extras (OPAL, MultiQC, CAMISIM, NanoSim, ART, R), sidecar conda envs, config cheat sheet. |
 | [Configs & data](https://github.com/ctlab/samovar/wiki/Configs-&-data) | `~/.config/samovar/config.json`: compilers, `genomes`, **`databases.<tool>.<name:version>`**, `tools` objects, lazy-install / lazy-download. |
 | [SAMOVAR database](https://github.com/ctlab/samovar/wiki/Samovar-database) | Genome **library** (`SAMOVAR_DATABASE`, `genomes.data`, `reindex`). Different from annotator indexes. |
-| [Custom tools import](https://github.com/ctlab/samovar/wiki/Custom-tools-import) | `samovar tools import`: annotators, reads/table/meta generators, scoring, ML; **`--type database`** for Kraken2/Kaiju/… indexes. Contracts (I/O flags). |
+| [Custom tools import](https://github.com/ctlab/samovar/wiki/Custom-tools-import) | `samovar tools import`: annotators, reads/table/meta generators, **QC** (FASTQ trim), scoring, ML; **`--type database`** for Kraken2/Kaiju/… indexes. Contracts (I/O flags). |
 
 ### Pipeline
 

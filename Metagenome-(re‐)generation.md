@@ -17,7 +17,10 @@ CLI: `samovar prepare --reannotation-level …` writes `.log/configs/config_anno
 | `$SAMOVAR_DATABASE/processed/{accession}.fa.gz` | Install library; **main config `genomes.data` is updated as soon as a genome is fetched** |
 | `$SAMOVAR_DATABASE/proteomes/{taxid}.faa.gz` | Shared Kaiju proteome/GFF cache (not re-downloaded per DB) |
 | `$out/regenerated/{sample}_{annotator}_R1/R2.fastq` | Simulated reads |
-| `$out/.genomes/processed/` | `samovar generate --reindex 0` downloads; `--reindex 1` also copies into the library |
+| `$out/initial_trimmed/` | QC of `initial/` (identity when `--qc` is omitted) |
+| `$out/regenerated_trimmed/` | QC of regenerated FASTQ before re-annotation |
+
+Optional **read QC** (`samovar tools import --type QC`) runs as checkpoints `qc_initial` and `qc_generated`. Default is identity (reads are already treated as trimmed). `--qc` applies to both stages; `--qc-initial` / `--qc-generated` may differ; `--qc-postfix illumina:NAME` selects a tool for hybrid `{sample}_{postfix}_R*` files. Annotators read the `*_trimmed` directories. See [Custom tools import](Custom-tools-import#qc).
 
 Kaiju/Kraken **indexes** are under `databases` (separate from the genome library). They should consume FASTAs already in `genomes.data`. After `seed_genomes` / `regenerate_reads`, exec also harvests `$out/.genomes` into the catalog so a later `samovar build` does not hit NCBI again for the same taxid.
 
