@@ -320,7 +320,7 @@ Alternatively `class QC` with `trim` / `run`. Use `if __name__ == "__main__"` so
 | `-o` | Output **directory** (same filenames as the inputs) |
 | extra | Import `--flags` then prepare `--flags qc\|NAME` (`--min-gc` / `--max-gc` for the GC example) |
 
-**fastp / Trimmomatic / Cutadapt** are native binaries, not the generic `-i/-I/-o dir` CLI. `samovar tools import --pytest` runs `tests/test_tool_contracts.py::test_qc_contract` against a Python `trim()` or one of those binaries.
+**fastp / Trimmomatic / Cutadapt** are native binaries, not the generic `-i/-I/-o dir` CLI. Import `--flags` (and `--flags-translate`, `--lazy-install`) are appended after SamovaR fills inputs/outputs, threads, and sidecar reports (`*.fastp.json` / `*.cutadapt.json` / `*.trimlog`). `samovar tools import --pytest` runs `tests/test_tool_contracts.py::test_qc_contract`. CLI adapters for that check (when the real binary is not on PATH) live in `tests/tools/fastp`, `tests/tools/cutadapt`, and `tests/tools/trimmomatic`.
 
 ### `table_reads_generator`
 
