@@ -1,64 +1,102 @@
 # SAMOVAR database
 
-Install-level **processed genome library** plus the catalog in the [main config](main-config.md) (`build/config_path`). Btw, annotator indexes (Kaiju, Kraken2, …) live under `databases` and are a different thing.
+The SAMOVAR database is the install-level processed genome library plus its catalog in the [Configs-&-data](Configs-&-data) main configuration. Annotator indexes such as Kaiju and Kraken2 live under `databases` and are separate from this library.
 
-Default after `./install.sh`: `{repo}/genomes`. Override:
+After `./install.sh`, the default location is `{repo}/genomes`. Set `SAMOVAR_DATABASE` to keep it elsewhere:
 
 ```bash
-SAMOVAR_DATABASE=/mnt/tank/scratch/partition-metagenomics/databases/samovar/genomes ./install.sh
+SAMOVAR_DATABASE=/path/to/samovar/genomes ./install.sh
 ```
 
-Layout:
+## Layout
 
 ```text
 $SAMOVAR_DATABASE/
-  processed/   # what SamovaR uses  ({accession}.fa.gz)
-  raw/         # only if --raw-genomes 1
+  processed/   # genomes used by SamovaR: {accession}.fa.gz
+  raw/         # retained only with --raw-genomes 1
+  proteomes/   # shared protein/GFF cache
+  taxdump/     # default NCBI taxdump
 ```
 
-On-disk names after NCBI parse: **`{GCF_… or GCA_…}.fa.gz`**. ISS generate, tables→ISS, and metagenome generate look up that name (plus legacy `*-processed.fasta.gz`).
+The NCBI taxdump defaults to `$SAMOVAR_DATABASE/taxdump`. Override it independently when several installations share one taxonomy:
 
-Catalog (`genomes.data`):
+```bash
+SAMOVAR_DATABASE=/path/to/samovar/genomes \
+SAMOVAR_TAXDUMP=/path/to/ncbi/taxdump \
+./install.sh
+```
+
+The taxdump directory contains files such as `nodes.dmp`, `names.dmp`, and `merged.dmp`. SamovaR reuses these for taxonomy lookup and links the relevant files into annotator databases instead of downloading another copy.
+
+Processed NCBI assemblies are named `{GCF_... or GCA_...}.fa.gz`. Initial generation, table-to-read generation, and metagenome generation use that name, while still accepting the older `*-processed.fasta.gz` layout.
+
+## Genome catalog
+
+`genomes.data` maps a taxid to:
 
 ```text
 "taxID": ["species_level_taxID", "genome_ID", "database", "file_name"]
 ```
 
-`database` is a folder id (`samovar_database`, `test`, …) pointing at `genomes.processed`.
+`database` is a folder identifier such as `samovar_database` or `test`, resolved through `genomes.processed` in the main config.
 
-## Download / reuse
+Bundled ISS test genomes are catalogued under synthetic keys such as `562_test` and `2886930_test`. These stubs never match the real NCBI taxids `562` and `2886930`. They remain in the bundled test-data tree and are skipped by `samovar reindex`.
 
-Before NCBI, generate/fetch checks the catalog, then `{accession}.fa.gz` already on disk (store or `$out/.genomes/processed`). Hit → no download; file is hardlinked/copied into the run folder.
+## Download and reuse
 
-`--raw-genomes` default **0**: genomic `.fna.gz` is deleted after parse.
+Before downloading from NCBI, SamovaR checks:
 
-| `samovar generate --reindex` | New files | Catalog |
+1. the genome catalog;
+2. `{accession}.fa.gz` in the shared store;
+3. the run's `.genomes/processed/` directory.
+
+An existing file is hardlinked or copied into the run directory. Already indexed accessions are not fetched again.
+
+`--raw-genomes` defaults to `0`, so the downloaded genomic `.fna.gz` is removed after processing.
+
+| `samovar generate --reindex` | New files | Catalog behaviour |
 |---|---|---|
-| `0` (default) | `$out/.genomes/processed` | not updated |
-| `1` | `$SAMOVAR_DATABASE/processed` + staged into `$out/.genomes` | updated |
-| `2` | `$out/.genomes/processed` | updated in place |
+| `0` | `$out/.genomes/processed/` | Catalog is not updated. |
+| `1` | Shared `processed/`, also staged under `$out/.genomes/` | Catalog is updated. |
+| `2` | `$out/.genomes/processed/` | Catalog is updated in place. |
 
-Already-indexed accessions are **not** re-fetched; they are reused from the store.
+## Index and reindex
 
-## Index / reindex
-
-Config is always the file in `build/config_path`. Only **`processed/`** trees are moved (`genomes/processed`, `.genomes/processed`). Raw, reports, DBs are untouched. Empty `processed/` → error.
+The active config is the file in `build/config_path`. Reindexing moves only `processed/` trees; raw downloads, reports, and annotator databases are left alone. An empty `processed/` directory is an error.
 
 ```bash
-samovar reindex                         # indexed files not yet in the default store
-samovar reindex RUN_DIR [RUN_DIR ...]   # harvest processed/ under each dir
-samovar reindex --dest /other/processed
-samovar prepare --index DIR [DIR ...]   # index in place (no move to the store)
-samovar build --type kaiju --index NAME --flags "..."   # annotator DB row, not genomes
+# Move indexed files that are not yet in the default store
+samovar reindex
+
+# Harvest processed genomes from one or more run directories
+samovar reindex RUN_DIR [RUN_DIR ...]
+
+# Use another destination
+samovar reindex --dest /path/to/other/processed
+
+# Record FASTA files in place without moving them
+samovar prepare --index DIR [DIR ...]
+
+# Build an annotator database; this does not index genomes
+samovar build --type kaiju --index NAME --flags "..."
 ```
 
-`prepare --index` records FASTAs under those folders. `build --index` / `samovar tools import --type database` writes `databases.<tool>.<name>` objects (`path`, `flags`, `lazy-download`, `url`, `version`) for later `samovar prepare --kaiju-test "kaiju NAME"`. Legacy `[name, path, flags]` rows still parse. See [Custom tools import](Custom-tools-import) and [Configs & data](Configs-&-data).
+`samovar prepare --index` records FASTA files under the supplied directories. `samovar build --index` and `samovar tools import --type database` write `databases.<tool>.<name>` objects for annotator indexes. The current object fields include `path`, `flags`, `lazy-download`, `url`, and `version`; older `[name, path, flags]` records are still accepted.
+
+Those records can then be referenced by name:
+
+```bash
+samovar prepare --output_dir RUN \
+  --kaiju-test "kaiju NAME"
+```
+
+See [Custom-tools-import](Custom-tools-import) for database imports and [Configs-&-data](Configs-&-data) for the main config structure.
 
 ## Conflicts
 
-| Case | What happens |
+| Case | Result |
 |---|---|
-| `reindex` / index: same **genome_ID** (same `{accession}.fa.gz`) already in dest | Destination file is **replaced**; catalog row for that accession is **replaced**. Identical inode (hardlink already in the store) is **skipped**. |
-| Two assemblies, **one taxID** | Disk keeps both `{acc}.fa.gz`. The catalog is one row per taxID: the **last** indexed assembly **wins** (previous taxID row dropped). Lookup by the other accession still finds a file only if a row still points at it. |
-| Same accession already in the catalog | Download is skipped; run uses the indexed path. |
-| Generate `--reindex 0` after `--reindex 1` | Indexes are not rewritten; only missing accessions are downloaded into `$out/.genomes`. |
+| The same `genome_ID` is indexed again | The destination file and catalog row are replaced. If the source and destination are already the same inode, the operation is skipped. |
+| Two assemblies have one taxid | Both accession files remain on disk, but the catalog has one row per taxid, so the last indexed assembly wins. |
+| The accession is already catalogued | Download is skipped and the indexed path is reused. |
+| `--reindex 0` follows an earlier `--reindex 1` | Existing indexes are left alone; only missing accessions are downloaded into the run's `.genomes/` directory. |
