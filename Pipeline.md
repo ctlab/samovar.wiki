@@ -1,0 +1,118 @@
+# Generate, prepare, exec
+
+SamovaR uses three commands around one run directory:
+
+| Command | What it does |
+|---|---|
+| `samovar generate` | Prepares and runs the initial read generator. Generated FASTQ files go to `initial/`. |
+| `samovar prepare` | Writes the run configuration, command script, and checkpoint window under `.log/`. |
+| `samovar exec` | Runs the prepared checkpoint window. |
+| `samovar checkup` | Checks that the artifacts required at the selected start point exist. It does not run anything. |
+
+`generate` is not a checkpoint. The default exec window is `setup_reads` through `viz_reprofiled`.
+
+```mermaid
+flowchart TD
+    subgraph generate["samovar generate"]
+        G0["genomes, host, optional abundance table"] --> G1["read or metagenome generator"]
+        G1 --> G2["initial/ FASTQ"]
+    end
+
+    subgraph exec["samovar exec"]
+        S0["setup_reads"] --> Q0["qc_initial"] --> A0["annotate + combine + visualize initial"]
+        A0 --> T0["abundance_tables + regenerate_tables"]
+        T0 --> SQ0["full sample QC: score + filter"]
+        SQ0 --> T1["score_regenerated_tables"]
+        T1 --> SQ1["final sample QC: score + filter"]
+        SQ1 --> R0["seed_genomes + regenerate_reads"]
+        R0 --> SR["sort_reads"] --> Q1["qc_generated"]
+        Q1 --> A1["annotate + combine + visualize regenerated"]
+        A1 --> ML["reprofile + visualize reprofiled"]
+        ML --> F["stage report + MultiQC"]
+    end
+
+    G2 -.-> S0
+```
+
+Read QC runs immediately after reads are set up and again after regenerated reads are sorted. If no QC tool is selected, the identity implementation copies reads into `initial_trimmed/` and `regenerated_trimmed/`. Annotators read those trimmed directories.
+
+Annotation export runs while initial and regenerated reports are combined, and once more after reprofiling. See [Annotation-export](Annotation-export).
+
+MultiQC is a footer produced after the selected window. It is not a valid start or end point.
+
+## Checkpoint steps
+
+These are the canonical checkpoint names, in execution order:
+
+| Step | Main input or result |
+|---|---|
+| `setup_reads` | Finds, links, copies, or generates FASTQ under `initial/`. |
+| `qc_initial` | Writes initial reads to `initial_trimmed/`; identity is the default. |
+| `annotate_initial` | Runs the selected annotators on initial reads. |
+| `combine_initial` | Combines `initial_reports/**/*.out` and exports initial profiles. |
+| `viz_initial` | Plots and scores the initial annotations. |
+| `abundance_tables` | Materializes `taxid` + `N_*` abundance tables in `initial_abundance/`. |
+| `regenerate_tables` | Runs one or more abundance-table generators. |
+| `score_sample_qc_full` | Scores the full set of generated samples. |
+| `filter_sample_qc_full` | Optionally filters that full sample set. |
+| `score_regenerated_tables` | Compares table-generation methods and selects winners. |
+| `score_sample_qc_final` | Scores samples from the selected tables. |
+| `filter_sample_qc_final` | Optionally filters the final sample set. |
+| `seed_genomes` | Resolves genomes needed for read generation. |
+| `regenerate_reads` | Generates FASTQ from the regenerated abundance tables. |
+| `sort_reads` | Sorts regenerated read IDs. |
+| `qc_generated` | Writes regenerated reads to `regenerated_trimmed/`; identity is the default. |
+| `annotate_regenerated` | Runs the annotators on regenerated reads. |
+| `combine_regenerated` | Combines regenerated reports and exports initial and regenerated profiles. |
+| `viz_regenerated` | Plots and scores regenerated annotations. |
+| `reprofile` | Trains and applies the selected reprofiler, then exports SAMOVAR columns. |
+| `viz_reprofiled` | Plots and scores the reprofiled annotations. |
+
+Useful aliases include:
+
+| Alias | Canonical step |
+|---|---|
+| `start`, `setup`, `reads` | `setup_reads` |
+| `qc` | `qc_initial` |
+| `annotate` | `annotate_initial` |
+| `tables` | `combine_initial` |
+| `otu` | `abundance_tables` |
+| `table_score` | `score_regenerated_tables` |
+| `regenerate`, `iss` | `regenerate_reads` |
+| `reannotate` | `annotate_regenerated` |
+| `ml` | `reprofile` |
+| `end` | `viz_reprofiled` |
+
+`--startpoint` and `--start-point` are equivalent, as are `--endpoint` and `--end-point`. A window selected during `prepare` is saved in `.log/window.env`; flags passed to `exec` override it.
+
+## Running part of a prepared pipeline
+
+For example, this window starts from existing abundance input and stops after regenerated-table scoring:
+
+```bash
+samovar checkup \
+  --start-point abundance_tables \
+  --end-point score_regenerated_tables \
+  --outdir RUN
+
+samovar prepare \
+  --startpoint abundance_tables \
+  --endpoint score_regenerated_tables \
+  --output_dir RUN
+
+samovar exec --output_dir RUN
+```
+
+An empty run directory containing only the files written by `prepare` is not a legal `setup_reads` start. Provide FASTQ with `--input_dir`, place FASTQ under `initial/`, or prepare `samovar generate` first.
+
+## What resume checks actually check
+
+Start-point checks are deliberately lightweight. In particular:
+
+- Ground truth for initial reads comes from `taxid:<digits>` in FASTQ headers. Without those headers, combined initial tables have no `true` column.
+- `combine_initial` and `combine_regenerated` only check that at least one `*.out` file exists. The selected parser may still reject an unsupported report format.
+- `seed_genomes` has a weak start check, so a successful checkup does not prove that every required genome can be resolved.
+
+The directory names and filename patterns are part of the pipeline contract: `initial/`, `*_trimmed/`, `*_reports/`, `*_annotations/`, `*.annotation.csv`, `.regenerated_abundance/`, and `combined_annotation_table.csv`.
+
+For the surrounding stages, see [Built-in-annotators](Built-in-annotators), [Metagenome-(re‐)generation](Metagenome-(re‐)generation), [How-we-score](How-we-score), and [Reprofiling](Reprofiling). Imported stage implementations are covered in [Custom-tools-import](Custom-tools-import).
