@@ -1,65 +1,154 @@
-# `samovar` regenerate
+# Metagenome (re-)generation
 
-Two different “regenerate” steps share this name:
+SamovaR uses the word "regenerate" for two connected operations:
 
-1. **Abundance tables** — rewrite annotator count tables (`direct` / `bootstrap` / `vae` / `glm` / optional R `samovar`).
-2. **Reads from those tables** — ISS (or CAMISIM table→ISS) fetches genomes and simulates FASTQ (`regenerated/`).
+1. Build abundance tables from observed annotation results.
+2. Generate reads from those tables so that annotators and reprofilers can be evaluated against a known community.
 
-CLI: `samovar prepare --reannotation-level …` writes `.log/configs/config_annotation2iss.yaml`. `samovar exec` runs the Snakemake rule `process_annotations`. Standalone tables: `python -m samovar.table2iss` / `process_abundance_table`.
+`samovar generate` is different: it creates the initial community from genome input. The `regenerate_reads` checkpoint inside `samovar exec` creates a second community from annotation-derived abundance tables.
 
-## Where files land
+## Main directories
 
-| Path | What |
-|------|------|
-| `$out/initial_annotations/*.annotation.csv` | Combined tool calls (input to table regen) |
-| `$out/regenerated/.regenerated_abundance/` | Per-annotator abundance CSVs after table regen |
-| `$out/genomes/` | Run copy of FASTAs used for ISS (hardlinks when possible) |
-| `$SAMOVAR_DATABASE/processed/{accession}.fa.gz` | Install library; **main config `genomes.data` is updated as soon as a genome is fetched** |
-| `$SAMOVAR_DATABASE/proteomes/{taxid}.faa.gz` | Shared Kaiju proteome/GFF cache (not re-downloaded per DB) |
-| `$out/regenerated/{sample}_{annotator}_R1/R2.fastq` | Simulated reads |
-| `$out/initial_trimmed/` | QC of `initial/` (identity when `--qc` is omitted) |
-| `$out/regenerated_trimmed/` | QC of regenerated FASTQ before re-annotation |
+| Path | Contents |
+|---|---|
+| `initial_annotations/*.annotation.csv` | Combined calls used to make observed abundance tables. |
+| `initial_abundance/*.csv` | Observed `taxid` + `N_*` abundance tables. |
+| `regenerated/.regenerated_abundance/` | Regenerated abundance tables selected for read generation. |
+| `regenerated/{sample}_{annotator}_R1/R2.fastq` | Simulated reads. |
+| `genomes/` | Run-local copies or links of genomes used by the simulator. |
+| `$SAMOVAR_DATABASE/processed/{accession}.fa.gz` | Shared processed genome library. |
+| `$SAMOVAR_DATABASE/proteomes/{taxid}.faa.gz` | Shared Kaiju proteome and GFF cache. |
+| `initial_trimmed/` | Initial reads after QC, or identity copies when QC is not configured. |
+| `regenerated_trimmed/` | Regenerated reads after QC, before re-annotation. |
 
-Optional **read QC** (`samovar tools import --type QC`) runs as checkpoints `qc_initial` and `qc_generated`. Default is identity (reads are already treated as trimmed). `--qc` applies to both stages; `--qc-initial` / `--qc-generated` may differ; `--qc-postfix illumina:NAME` selects a tool for hybrid `{sample}_{postfix}_R*` files. Annotators read the `*_trimmed` directories. See [Custom tools import](Custom-tools-import#qc).
+Optional read QC is imported with `samovar tools import --type QC`. It runs at `qc_initial` and `qc_generated`. `--qc` selects one tool for both stages; `--qc-initial` and `--qc-generated` can select different tools. For hybrid files such as `{sample}_{postfix}_R*`, use `--qc-postfix illumina:NAME`. Annotators consume the `*_trimmed` directories. See [Custom-tools-import](Custom-tools-import#qc).
 
-Kaiju/Kraken **indexes** are under `databases` (separate from the genome library). They should consume FASTAs already in `genomes.data`. After `seed_genomes` / `regenerate_reads`, exec also harvests `$out/.genomes` into the catalog so a later `samovar build` does not hit NCBI again for the same taxid.
+Kaiju and Kraken indexes live under `databases` and are separate from the processed genome library. Genome fetching also populates the shared proteome cache when Kaiju data are needed, so each annotator database does not download the same proteome again.
 
-## Table regeneration (`regeneration_mode`)
+## Abundance-table regeneration
 
-Set in prepare YAML or `workflow/annotation_regenerate.py`:
+Select a table generator with `--table_reads_generator`. Every generator receives observed annotations or abundance tables and writes `taxid` + `N_*` tables.
 
 | Mode | Behaviour |
-|------|-----------|
-| `direct` (default; aliases `preserve`, `exact`) | Observed taxID counts, same sample names |
-| `bootstrap` | Dirichlet-multinomial resample of columns |
-| `vae` | FactorAnalysis on log abundances |
-| `glm` | Correlation-aware synthetic communities (Python) |
-| `samovar` | Optional R `annotation_regenerate.R` (not in the Python install) |
+|---|---|
+| `direct` | Default. Preserves observed taxid counts and sample names. Aliases are `preserve` and `exact`. |
+| `bootstrap` | Dirichlet-multinomial resampling. |
+| `vae` | FactorAnalysis over log abundances. |
+| `glm` | Correlation-aware synthetic communities in Python. |
+| `camisim-table` | CAMISIM log-normal community design over observed taxids. Aliases are `camisim` and `cami`. |
+| `samovar` | Optional R implementation in `annotation_regenerate.R`. |
+| Imported name | A custom `--type table` implementation. |
 
-`--N_reads` / `N_reads` is the depth of each regenerated sample (ISS), not the table mode. `N` is the number of synthetic samples for generative modes.
+`--N` controls the number of synthetic samples for generative methods. `--N_reads` controls read depth during simulation; it does not select a table-generation mode.
 
-## Genome lookup (`--reannotation-level`)
-
-Default **`taxid`** / **`t`**: look up that NCBI taxID in the run `genomes/` dir, then `genomes.data`, then download that taxid from NCBI.
-
-Progressive ranks (catalog first, then NCBI under that id):
-
-| Flag | Alias | Search order after exact taxid |
-|------|-------|--------------------------------|
-| `species` | `s` | species (strain → species, or all strains of a species) |
-| `genus` | `g` | species, then genus (up to genus of a species, or all indexed species of a genus) |
-| `family` | `f` | species → genus → family |
-| `any` | `a` | species → genus → family → order → class → phylum |
-
-A **hit** is ≥1 FASTA in the install catalog whose taxon at that rank matches (using `nodes.dmp` / `merged.dmp`). If none, Entrez `txidN[Organism:exp]` fetches one complete RefSeq assembly, processes it, and **writes `genomes.data` immediately**.
+### CAMISIM table mode
 
 ```bash
-samovar prepare --output_dir RUN --reannotation-level genus \
+samovar prepare --output_dir RUN \
+  --table_reads_generator camisim-table \
+  --flags table_reads_generator \
+    "--log-mu 1 --log-sigma 2 --distribution differential"
+```
+
+This uses CAMISIM's community-design logic to make tables. Read simulation still follows the configured read or metagenome generator.
+
+### Comparing several table generators
+
+Repeat `--table_reads_generator` to make several candidate sets. `shannon_ks` is the default table scorer:
+
+```bash
+samovar prepare --output_dir RUN \
+  --table_reads_generator direct \
+  --table_reads_generator bootstrap \
+  --table_reads_generator glm \
+  --table-score shannon_ks
+```
+
+Candidates are kept under `.table_candidates/`. The winning tables and `table_selection.json` are written to `regenerated/.regenerated_abundance/`.
+
+Flags can target the generator group or one named generator:
+
+```bash
+samovar prepare --output_dir RUN \
+  --table_reads_generator camisim-table \
+  --flags table_reads_generator "--log-mu 1" \
+  --flags camisim-table "--log-sigma 0.5"
+```
+
+Custom generators are imported as `--type table`:
+
+```bash
+samovar tools import \
+  -n my_generator \
+  --exec-path ./my_generator.py \
+  --type table \
+  --flags "--foo 1"
+
+samovar prepare --output_dir RUN \
+  --table_reads_generator my_generator \
+  --flags table_reads_generator "--bar 2"
+```
+
+The custom Python entry point is `regenerate(annotation, metadata, config)`. See [Custom-tools-import](Custom-tools-import) for the table contract.
+
+### SparseDOSSA2
+
+SparseDOSSA2 is an optional R-backed table generator and scorer:
+
+```bash
+./install.sh SparseDOSSA2
+
+samovar prepare --output_dir RUN \
+  --table_reads_generator sparsedossa2-fit \
+  --table_reads_generator bootstrap \
+  --table-score sparsedossa2-cv \
+  --N 10 \
+  --flags sparsedossa2 "--workers 4 --cv-folds 5"
+```
+
+Available preset generators include `sparsedossa2-stool`, `sparsedossa2-vaginal`, and `sparsedossa2-ibd`. Installation and import details are in [Custom-tools-import](Custom-tools-import).
+
+## Generating reads from tables
+
+The table path has two implementations:
+
+1. A `table_reads_generator` writes abundance tables, then a `reads_generator` such as ISS, ART, wgsim, or NanoSim converts each table to FASTQ.
+2. A `metagenome_generator` consumes abundance tables and produces the community and reads itself.
+
+Both routes must leave FASTQ under `regenerated/` with names that downstream sorting and annotation can discover.
+
+Standalone table conversion is available through:
+
+```bash
+python -m samovar.table2iss
+```
+
+## Genome lookup
+
+`--reannotation-level` controls how broadly SamovaR searches for genomes when an exact taxid is unavailable.
+
+| Value | Alias | Search after exact taxid |
+|---|---|---|
+| `taxid` | `t` | Exact taxid only. This is the default. |
+| `species` | `s` | Species. |
+| `genus` | `g` | Species, then genus. |
+| `family` | `f` | Species, genus, then family. |
+| `any` | `a` | Species through phylum. |
+
+The local run directory and genome catalog are checked before NCBI. Taxonomic matching uses `nodes.dmp` and `merged.dmp`. If no indexed genome matches, SamovaR queries NCBI for a complete RefSeq assembly and updates `genomes.data`.
+
+```bash
+samovar prepare --output_dir RUN \
+  --reannotation-level genus \
   --kraken2-test "kraken2 phage_test"
 ```
 
-## Generate vs regenerate
+## Generate versus regenerate
 
-`samovar generate` builds **initial** communities from a genome folder or `--accessions` (`--reindex 0/1/2`, see [samovar_database.md](samovar_database.md)).
+Use `samovar generate` to create initial reads from a genome directory or `--accessions`. Its output goes to `initial/`.
 
-`samovar exec` **regenerate_reads** builds a second community from annotation tables so ML/OPAL can compare tools against a known mix. It does not re-run CAMISIM unless you use `--simulator camisim --camisim-mode table` at generate time.
+Use `samovar exec` with the `regenerate_reads` checkpoint to create training and evaluation reads from annotation-derived abundance tables. Its output goes to `regenerated/`.
+
+Using `--simulator camisim --camisim-mode table` during `generate` affects the initial generation stage. It does not make the later regeneration checkpoint rerun CAMISIM unless a CAMISIM metagenome generator is selected there.
+
+The genome catalog and `--reindex` behaviour are described in [Samovar-database](Samovar-database).
