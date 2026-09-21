@@ -1,6 +1,6 @@
 # `samovar tools import`
 
-Register an executable in the install config (`tools.<name>`) so `prepare` / `exec` / `resolve_executable` find it without a full `./install.sh`.
+Register an executable in the install config (`tools.<name>`) so `prepare` / `exec` / `resolve_executable` find it without a full `./install.sh`. Annotator indexes use the same CLI with `--type database` (writes `databases.*`, not `tools.*`).
 
 ```bash
 samovar tools import \
@@ -17,12 +17,19 @@ samovar tools import \
 | `--env` | | `""` (host) or `conda` (path is a sidecar prefix). Default `""`. |
 | `--exec` | | Binary name (default: `--name`). Used as `prefix/bin/<exec>` when `--exec-path` is a conda env directory. |
 | `--exec-path` | | File, conda prefix, or a name on `PATH`. If omitted, `PATH` is searched for `--exec` then `--name`. |
-| `--type` | `-t` | Stage / `tool_group`. |
-| `--flags` | | Optional extra CLI flags (5th `tools.*` slot; omitted from JSON when empty). |
+| `--type` | `-t` | Stage / `tool_group`, or `database` / `db` to write `databases.*`. |
+| `--tool` | | Annotator that uses this DB (`--type database`). Also accepted as `-n kraken2:dbname`. |
+| `--flags` | | Native CLI flags. For a tool: stored on `tools.*`. For a database: merged into that annotator's extra at prepare. |
+| `--lazy-install` | | Rebuild recipe for a **binary** (`@file` or `-` for stdin). |
+| `--lazy-download` | | Rebuild recipe for a **database** (`@file` / `--lazy-download-file`). |
+| `--url` | | Official archive URL for a database (feeds `lazy-download`). |
+| `--tool-version` | | Version stored in the key (`name:version`). |
 | `--inputs` | `--glob` | Input glob under the run output dir (6th `tools.*` slot). Scoring/viz default: `*annotations`. |
-| `--pytest` | | Run `tests/test_tool_contracts.py` for this `--type` on dest. Import is written only if the test passes; on failure pytest output and the in→out format are printed. |
+| `--pytest` | | Run `tests/test_tool_contracts.py` for this `--type` on dest. Import is written only if the test passes. |
+| `--bibtex` | `--citation` | Inline BibTeX (repeatable). Several `@entry` blocks in one string become several files. `@FILE` is the same as `--bibtex-file`; `-` reads stdin. |
+| `--bibtex-file` | `--citation-file` | Path to a `.bib` / `.txt` file to link into the citation registry (repeatable). |
 
-`--type` values: `annotator` (`a`, **`feature`** / `seq2feature`), `reads_generator` (`reads`), `metagenome_generator` (`meta`), `table_reads_generator` (`table`), `table_scoring` (`table-scoring`), `scoring` (`score`, `viz`), `reprofiler` (`ml`), `export` (`corrector`, `abundance_corrector`), `annotation_converter` (`converter`), `qc` (`QC`, `trim`), `assembler`, `gene_caller` (`gene-caller`, `prodigal`), `binner`, `binner_qc`, `binner_combine`, `mag_taxonomy`, `aligner`, `mag_quantifier`, `taxon_quantifier`, `read_assigner`, `workflow`, `runtime`, `compiler`.
+`--type` values: `annotator` (`a`, **`feature`** / `seq2feature`), `reads_generator` (`reads`), `metagenome_generator` (`meta`), `table_reads_generator` (`table`), `table_scoring` (`table-scoring`), `sample_scoring` (`sample-score`), `sample_filtering` (`sample-filter`), `scoring` (`score`, `viz`), `reprofiler` (`ml`), **`feature_importance`** (`fi`), `export` (`corrector`, `abundance_corrector`), `annotation_converter` (`converter`), `qc` (`QC`, `trim`), `assembler`, `gene_caller`, `binner`, `binner_qc`, `binner_combine`, `mag_taxonomy`, `aligner`, `mag_quantifier`, `taxon_quantifier`, `read_assigner`, `workflow`, `runtime`, `compiler`, **`database`** (`db`).
 
 Contract tests (run with `--pytest` or `pytest tests/test_tool_contracts.py --tool PATH --tool-type GROUP`):
 
@@ -31,22 +38,44 @@ Contract tests (run with `--pytest` or `pytest tests/test_tool_contracts.py --to
 | annotator / feature | FASTQ `-i/-I` | `seq` + `taxID_*` and/or `feat_*` TSV |
 | table | abundance / annotation | `dict` of `taxid`+`N_*` from `regenerate()` |
 | table-scoring | observed + generated tables | ranking dict (`rank_value`) |
+| sample-scoring | generated + reference tables | per-sample quality scores |
+| sample-filtering | table + sample scores | subset of sample columns |
 | scoring | paths + dest | files from `score()` |
 | reads / meta | job spec | FASTQ paths from `generate()` |
+| qc | FASTQ `-i/-I` | trimmed FASTQ |
 | ml | regenerated + GT + initial | reprofile tables |
+| feature-importance | model + regenerated Annotation + abundances | MultiQC `*_mqc.json` |
 | export | Annotation + dest + optional reference (`true`) | abundance / kraken2 / CAMI files |
-| assembler | FASTQ `-i/-I` | contig FASTA |
-| gene_caller | contig/MAG FASTA `-c` | amino-acid FASTA `*.faa` and GFF `*.gff` |
-| binner | contigs `-c`, optional reads | MAG FASTA directory |
-| binner_qc | MAG dir `-c` | `mag_id,completeness,contamination,score` |
-| binner_combine | MAG dirs `-c d1,d2` | one MAG FASTA directory |
-| mag_taxonomy | MAG dir `-c`, DB `-d` | `mag_id,taxid,lineage` |
-| aligner | FASTQ + MAG `-r` | BAM |
-| mag_quantifier | BAM `-b`, MAG dir `-r` | MAG abundance |
-| taxon_quantifier | MAG abundance + taxonomy | `taxid` + `N_*` |
-| read_assigner | BAM + MAG taxonomy | `seq`, `taxID` TSV |
+| assembler … read_assigner | nested MAG stages | see [Assembly-based-annotation](Assembly-based-annotation) |
 
-Assembly-based annotation (nested contracts, outer type still `annotator`) is documented in `wiki/assembly-profiling.md`.
+The MAG pipeline is an outer **annotator**. Inner stages (`assembler`, `binner`, …) are documented on [Assembly-based-annotation](Assembly-based-annotation).
+
+---
+
+## Databases (`--type database`)
+
+Writes `databases.<annotator>.<name:version>` (`path`, `flags`, `lazy-download`, `url`, `version`). Does **not** go under `tools.*`.
+
+```bash
+samovar tools import --type database \
+  -n standard_8GB --tool kraken2 \
+  --exec-path /path/to/kraken2_db \
+  --tool-version 2025oct \
+  --flags "--memory-mapping" \
+  --url https://genome-idx.s3.amazonaws.com/kraken/k2_standard_08gb_20251015.tar.gz
+```
+
+`-n kraken2:standard_8GB` is the same as `-n standard_8GB --tool kraken2`. `--exec-path` may be a directory, a file (`.qza`, `.fa.gz`), or a centrifuge prefix (`p_compressed+h+v` when `.1.cf` exists). `--lazy-download @fetch.sh` stores a custom rebuild script; if omitted, known official URLs get a curl/tar recipe.
+
+Then prepare uses the indexed **name**, not the filesystem path:
+
+```bash
+samovar prepare --output_dir RUN --kraken2-test "kraken2 standard_8GB"
+```
+
+`flags` on the DB record are native tokens for that classifier and are appended to its command. CLI leftovers after the name (`--kraken2-test "kraken2 standard_8GB --threads 8"`) still apply. `samovar build --type kaiju --index NAME --flags "…"` also registers this object.
+
+`samovar export` (full) packs the tree plus `db-meta/.../lazy-download.sh`; unfold `install.sh` re-imports with `--type database`.
 
 Stored row:
 
@@ -73,7 +102,7 @@ samovar prepare --output_dir RUN \
   --flags table_reads_generator "--distribution replicates"
 ```
 
-`--flags annotator "…"` applies to every annotator in that prepare. `--flags myclf "…"` applies only to the run whose `type` / `run_name` / command basename is `myclf`. Same for `--flags table_reads_generator` vs `--flags myboil` / `--flags camisim-table`, `--flags reads_generator` vs `--flags iss` / `--flags myreads`, `--flags metagenome_generator` vs `--flags constant_iss` / `--flags camisim`, `--flags scoring` / `--flags viz` vs `--flags counts`, and `--flags ml` / `--flags reprofiler` vs `--flags linear` / `--flags random_forest`, `--flags export` / `--flags corrector` vs `--flags logistic` / `--flags logistic_correction`.
+`--flags annotator "…"` applies to every annotator in that prepare. `--flags myclf "…"` applies only to the run whose `type` / `run_name` / command basename is `myclf`. Same for `--flags table_reads_generator` vs `--flags myboil` / `--flags camisim-table`, `--flags reads_generator` vs `--flags iss` / `--flags myreads`, `--flags metagenome_generator` vs `--flags constant_iss` / `--flags camisim`, `--flags qc` / `--flags trim` vs `--flags gc_filter`, `--flags scoring` / `--flags viz` vs `--flags counts`, `--flags ml` / `--flags reprofiler` vs `--flags linear` / `--flags random_forest`, `--flags feature-importance` / `--flags fi` vs `--flags builtin`, `--flags export` / `--flags corrector` vs `--flags logistic` / `--flags logistic_correction`.
 
 ```bash
 # Native classifier already on PATH
@@ -95,6 +124,22 @@ samovar prepare --output_dir RUN --myclf-test "myclf /path/to/db"
 ```
 
 `./install.sh` rediscovers PATH tools and keeps existing `tools.*` values.
+
+## Citations
+
+Import can attach one or more BibTeX records. They are merged into the user citation registry next to the install config (`$SAMOVAR_CONFIG` directory `/cite/citations.json`, or `$SAMOVAR_CITE`) as `{tool: ["file.bib", …]}` without dropping other tools. Bundled papers stay in the checkout `cite/` map. The same filenames are stored on the `tools.*` object as `"citation": ["…"]`.
+
+At the end of `samovar prepare`, selected tools are gathered into `used_citations.bib` in the run directory (and `.log/configs/used_citations.bib`). Tools without a record warn and do not fail prepare. The same prepare also fills `methods.md` / `samovar-method.md`, `methods.tex`, and `methods.tsv` from `cite/methods/*.txt` templates. Re-run with `samovar methods --output_dir RUN` (alias `samovar-method`).
+
+```bash
+samovar tools import -n myclf --exec-path /scratch/myclf.py --type annotator \
+  --bibtex '@article{myclf2024, title={My clf}, year={2024}, author={A}}'
+
+samovar tools import -n myclf --exec-path /scratch/myclf.py --type annotator \
+  --bibtex-file /scratch/myclf.bib --bibtex-file extra.txt
+```
+
+Re-importing the same BibTeX is idempotent. A later `--bibtex` / `--bibtex-file` **adds** records. Omit the flags to leave existing citations in place.
 
 ---
 
@@ -259,6 +304,56 @@ If `NAME` is not in the install config with group `metagenome_generator`, genera
 
 Shipped example: `examples/metagenome_generator/constant_iss.py` (equal taxid counts + ISS).
 
+### `qc`
+
+FASTQ metagenome → trimmed metagenome. **Default is absent**: `setup_reads` / ISS output is treated as already trimmed (the `qc_initial` / `qc_generated` checkpoints are identity copies into `initial_trimmed/` and `regenerated_trimmed/`). Annotators always read the trimmed dirs.
+
+Import with `--type QC` (aliases `qc`, `trim`, `quality`). Native short-read trimmers: **fastp**, **Trimmomatic**, **Cutadapt**. ONT: **Chopper**, **NanoFilt**. A GC-content filter is the Python contract example (`tests/tools/gc_filter.py`).
+
+```bash
+samovar tools import -n fastp --type QC \
+  --exec-path fastp \
+  --lazy-install 'conda install -y bioconda::fastp' \
+  --pytest
+
+samovar tools import -n chopper --type QC \
+  --exec-path chopper \
+  --lazy-install 'conda install -y bioconda::chopper' \
+  --pytest
+
+samovar prepare --output_dir RUN --qc fastp \
+  --flags qc "--thread 8" \
+  --kraken2-test "kraken2 /db"
+
+# hybrid: short-read QC on Illumina, Chopper on ONT
+samovar prepare --output_dir RUN --qc fastp \
+  --qc-postfix ont:chopper \
+  --kraken2-test "kraken2 /db"
+```
+
+`--qc-initial` / `--qc-generated` override one side (`none` / `identity` / omit = identity). `--flags qc "…"` applies to every QC tool; `--flags chopper "…"` only to that name.
+
+Native CLIs (plus import/prepare extra flags; `--threads` is translated):
+
+- **fastp**: `fastp -i R1 -I R2 -o dest_R1 -O dest_R2 --thread N`
+- **Trimmomatic**: `trimmomatic PE -threads N R1 R2 dest_R1 unpaired1 dest_R2 unpaired2 MINLEN:1`
+- **Cutadapt**: `cutadapt --cores N -a … -A … -o dest_R1 -p dest_R2 R1 R2`
+- **Chopper** / **NanoFilt**: stdin FASTQ → stdout (SE). Defaults `-q 0 -l 1`. Chopper gets `--threads N`.
+
+Checkpoints: `qc_initial` (after `setup_reads`), `qc_generated` (after `sort_reads`). YAML keys: `qc`, `qc_initial`, `qc_generated`, `qc_postfix: {illumina: fastp, ont: chopper}`.
+
+**Preferred contract — Python module** (`--exec-path` ends in `.py`):
+
+```python
+from typing import List, Optional
+
+def trim(r1: str, r2: Optional[str], dest_r1: str, dest_r2: Optional[str], config: dict) -> List[str]:
+    # write dest_r1 / dest_r2 (empty files are allowed); keep mates in lockstep
+    return [dest_r1] + ([dest_r2] if dest_r2 else [])
+```
+
+Alternatively `class QC` with `trim` / `run`. `samovar tools import --pytest` runs `tests/test_tool_contracts.py::test_qc_contract`.
+
 ### `table_reads_generator`
 
 
@@ -365,7 +460,7 @@ Alternatively define `class TableRegenerator` with `run(self, annotation, metada
 
 Exit `0` after writing abundance CSVs. Use `if __name__ == "__main__"` so importing the module does not run the CLI.
 
-See also [samovar_regenerate.md](samovar_regenerate.md).
+See also [Metagenome (re-)generation](Metagenome-(re‐)generation).
 
 ### `scoring`
 
@@ -429,6 +524,16 @@ Native `opal` / `opal.py` / `multiqc` are **not** re-invoked as custom wrappers 
 
 Shipped example: `examples/scoring/count_annotations.py`.
 
+### `table_scoring` / `sample_scoring` / `sample_filtering`
+
+These are not the same as `--type scoring` (annotation plots).
+
+- **`--type table-scoring`**: ranks candidate regenerated **abundance tables**. Prepare: `--table-score shannon_ks` (or `bray_ks`, `sparsedossa2-cv`, or an imported name). Python: `score_table(observed, generated, config)` / `score_annotator(...)` returning a dict with `rank_value`.
+- **`--type sample-scoring`**: one quality number per generated sample. Prepare: `--sample-score`. Python: `score_samples(generated, reference, config)`.
+- **`--type sample-filtering`**: drop weak samples using those scores. Prepare: `--sample-filter`. Python: `filter_samples(table, scores, config)` — keep at least one sample.
+
+See [How we score](How-we-score) and [Metagenome (re-)generation](Metagenome-(re‐)generation).
+
 ### `reprofiler`
 
 Supervised ML on annotation tables with known ground truth (regenerated metagenomes). Built-ins need no import: `ensemble` (default; RandomForest + AdaBoost, keep the better test score), `random_forest` / `rf`, `adaboost` / `ada`, `linear` / `logistic` (sklearn logistic regression). Custom methods: `--type ml` (aliases `reprofiler`, `reprofiling`).
@@ -472,7 +577,32 @@ def reprofile(
 
 **CLI fallback:** `--regenerated`, `--ground-truth DIR`, `--initial DIR`, `-o DIR`, plus extra flags. Write `{sample}_reprofiled.csv` and `trained_model.joblib`.
 
-See [samovar_reprofiling.md](samovar_reprofiling.md).
+See [Reprofiling](Reprofiling).
+
+### `feature_importance`
+
+Runs at **reprofiler training**, not as a separate exec checkpoint. Built-in `builtin` needs no import. Default: **best model only**. MultiQC section **Feature importance** is ordered **before Reprofiled**.
+
+```bash
+samovar prepare --output_dir RUN --feature-importance builtin \
+  --kraken2-test "kraken2 /db"
+
+samovar tools import -n myfi --exec-path /scratch/fi.py --type feature-importance
+samovar prepare --output_dir RUN --feature-importance myfi \
+  --flags feature-importance "--n-repeats 10"
+```
+
+`--feature-importance none` / `--no-feature-importance` skips the hook. `--feature-importance-all` scores every model in `ReprofileResult.models`.
+
+**Preferred contract — Python module:**
+
+```python
+def score_feature_importance(model, annotation, initial_abundance, regenerated_abundance, config):
+    # write MultiQC JSON under config["plot_dir"] (default $out/feature_importance_plots)
+    return {"features": [...]}
+```
+
+See [How we score](How-we-score).
 
 ### `export`
 
@@ -518,7 +648,7 @@ Alternatively `class Exporter` / `AbundanceCorrector` with `export` / `run`. Use
 
 `samovar tools import --pytest` runs `tests/test_tool_contracts.py::test_export_contract`.
 
-Shipped example: `examples/logistic-correction/`. See also [export.md](export.md).
+Shipped example: `examples/logistic-correction/`. See also [Annotation-export](Annotation-export).
 
 ### `workflow` / `runtime` / `compiler`
 
