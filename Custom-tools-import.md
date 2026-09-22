@@ -147,7 +147,7 @@ Re-importing the same BibTeX is idempotent. A later `--bibtex` / `--bibtex-file`
 
 ### `annotator`
 
-**Input** (SamovaR always passes these flags):
+**Input** (SAMOVAR always passes these flags):
 
 | Flag | Value |
 |------|--------|
@@ -273,7 +273,7 @@ Alternatively `class ReadsGenerator` with `generate(self, spec, metadata, config
 
 If the name is not in the install config (`tools.NAME` with group `reads_generator` or `metagenome_generator`), generate and prepare **error**. Import first.
 
-ISS/ART/wgsim/NanoSim **native** CLIs stay unchanged when you only import them for PATH / conda prefix. Their SamovaR wrappers still tag `taxid:` / `read_type:` and extra filename ids as above.
+ISS/ART/wgsim/NanoSim **native** CLIs stay unchanged when you only import them for PATH / conda prefix. Their SAMOVAR wrappers still tag `taxid:` / `read_type:` and extra filename ids as above.
 
 ### `metagenome_generator`
 
@@ -359,7 +359,7 @@ Alternatively `class QC` with `trim` / `run`. `samovar tools import --pytest` ru
 
 Same idea as a custom annotator: you implement a named tool, import it, then pass that name as the table-regeneration mode.
 
-Built-in modes stay in Python (`direct`, `bootstrap`, `vae`, `glm`, `camisim-table`) or optional R (`samovar`). They all take an `Annotation` object (the concatenated `taxID_*` / `sample` table) and emit per-annotator abundance CSVs (`taxid`, `N_<sample>`…). Optional **samples metadata** is a second table (`sample` plus any covariates). Built-ins ignore it (`null` is fine). Your method may use it.
+Built-in modes stay in Python (`direct`, `bootstrap`, `vae`, `glm`, `camisim-table`) or optional R (`samovaR`, prepare name `samovar`). They all take an `Annotation` object (the concatenated `taxID_*` / `sample` table) and emit per-annotator abundance CSVs (`taxid`, `N_<sample>`…). Optional **samples metadata** is a second table (`sample` plus any covariates). Built-ins ignore it (`null` is fine). Your method may use it.
 
 ```bash
 samovar tools import -n myboil --exec-path /scratch/myboil.py --type table
@@ -658,4 +658,4 @@ Snakemake, Nextflow, python, g++: path only.
 
 ## Built-in annotation tools
 
-`centrifuge`, `metauto`, `assembly_hybrid`, and the dummy constant-taxID classifier still go through `src/annotators/custom.sh` (`-p <name>`). Importing `centrifuge` only updates the binary location used *inside* that router, not the SamovaR `-i/-I/-d/-o` contract.
+`centrifuge`, `metauto`, `assembly_hybrid`, and the dummy constant-taxID classifier still go through `src/annotators/custom.sh` (`-p <name>`). Importing `centrifuge` only updates the binary location used *inside* that router, not the SAMOVAR `-i/-I/-d/-o` contract.

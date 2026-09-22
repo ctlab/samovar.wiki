@@ -14,10 +14,11 @@
 * [Annotation export](Annotation-export)
 * [How we score](How-we-score)
 * [Reprofiling](Reprofiling)
-* [Oversampling for ML](Oversampling-for-ML)
+* [Oversampling for ML](Overampling-for-ML)
 * [Assembly-based annotation](Assembly-based-annotation)
 
 **R package**
+* [Sample regeneration with samovaR](Sample-regeneration-with-samovaR)
 * [Abundance table generation with R](Manual:-abundance-table-generation-with-R)
 
 **Code**

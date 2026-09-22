@@ -36,9 +36,10 @@ Worked examples (toy, scoring, reprofiling, logistic export, phage DBs, realisti
 | [Metagenome (re-)generation](Metagenome-(re‐)generation) | Table regeneration (`direct` / bootstrap / VAE / CAMISIM table / …) vs simulating FASTQ; QC trimmed dirs; `--reannotation-level`. |
 | [How we score](How-we-score) | Per-read vs profile (OPAL-style) metrics, table/sample scores, feature importance, plot files. |
 | [Reprofiling](Reprofiling) | Ensemble / forest / AdaBoost / linear; custom `--type ml`; export of `taxid_SAMOVAR`. |
-| [Oversampling for ML](Oversampling-for-ML) | Why regenerated communities exist and how they feed the re-profiler. |
+| [Oversampling for ML](Overampling-for-ML) | Python reprofiler vs samovaR table boiling. |
 | [Assembly-based annotation](Assembly-based-annotation) | MAG pipeline as an annotator: MegaHIT → bins → GTDB-Tk → per-read `taxID` + `MAG_ID`. |
-| [Manual: abundance table generation with R](Manual:-abundance-table-generation-with-R) | `samovaR` / GMrepo / `samovar_boil` (R branch). Install with `./install.sh R-package`. |
+| [Sample regeneration with samovaR](Sample-regeneration-with-samovaR) | R package: GMrepo / phyloseq → preprocess → `samovar_boil`. |
+| [Manual: abundance table generation with R](Manual:-abundance-table-generation-with-R) | Longer GMrepo comparison (PCoA of real vs generated). |
 
 ### Examples (repo, not wiki pages)
 
@@ -63,4 +64,4 @@ Worked examples (toy, scoring, reprofiling, logistic export, phage DBs, realisti
 4. Genome cache / reindex: [SAMOVAR database](Samovar-database)
 5. Scores and regeneration: [How we score](How-we-score), [Metagenome (re-)generation](Metagenome-(re‐)generation)
 
-Source tree: [github.com/ctlab/samovar](https://github.com/ctlab/samovar). Cite SamovaR **and** every annotator you ran in the ensemble.
+Source tree: [github.com/ctlab/samovar](https://github.com/ctlab/samovar). Cite SAMOVAR **and** every annotator you ran in the ensemble.

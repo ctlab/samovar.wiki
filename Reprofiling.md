@@ -1,6 +1,6 @@
 # Reprofiling
 
-After regenerated reads have been annotated, SamovaR trains a supervised model on those annotations. The regenerated read headers provide the known `true` taxid. The fitted model is then applied to the initial annotation tables.
+After regenerated reads have been annotated, SAMOVAR trains a supervised model on those annotations. The regenerated read headers provide the known `true` taxid. The fitted model is then applied to the initial annotation tables.
 
 Results are written to `reprofiled_annotations/`, including:
 
@@ -49,7 +49,7 @@ When `--use-priors` has abundance information for at least two taxa, the linear 
 
 Numeric features are used directly. Categorical features such as assembly `MAG_ID` are factorized. At prediction time, unanimous non-zero taxonomic votes override the fitted model.
 
-If no usable training rows contain `true`, SamovaR can only pass through an existing truth column; it cannot learn a biological correction from unlabeled reads.
+If no usable training rows contain `true`, SAMOVAR can only pass through an existing truth column; it cannot learn a biological correction from unlabeled reads.
 
 ## Feature importance
 

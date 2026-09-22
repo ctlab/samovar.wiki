@@ -1,6 +1,6 @@
 # Metagenome (re-)generation
 
-SamovaR uses the word "regenerate" for two connected operations:
+SAMOVAR uses the word "regenerate" for two connected operations:
 
 1. Build abundance tables from observed annotation results.
 2. Generate reads from those tables so that annotators and reprofilers can be evaluated against a known community.
@@ -36,7 +36,7 @@ Select a table generator with `--table_reads_generator`. Every generator receive
 | `vae` | FactorAnalysis over log abundances. |
 | `glm` | Correlation-aware synthetic communities in Python. |
 | `camisim-table` | CAMISIM log-normal community design over observed taxids. Aliases are `camisim` and `cami`. |
-| `samovar` | Optional R implementation in `annotation_regenerate.R`. |
+| `samovar` | Optional samovaR implementation (`annotation_regenerate.R`). |
 | Imported name | A custom `--type table` implementation. |
 
 `--N` controls the number of synthetic samples for generative methods. `--N_reads` controls read depth during simulation; it does not select a table-generation mode.
@@ -125,7 +125,7 @@ python -m samovar.table2iss
 
 ## Genome lookup
 
-`--reannotation-level` controls how broadly SamovaR searches for genomes when an exact taxid is unavailable.
+`--reannotation-level` controls how broadly SAMOVAR searches for genomes when an exact taxid is unavailable.
 
 | Value | Alias | Search after exact taxid |
 |---|---|---|
@@ -135,7 +135,7 @@ python -m samovar.table2iss
 | `family` | `f` | Species, genus, then family. |
 | `any` | `a` | Species through phylum. |
 
-The local run directory and genome catalog are checked before NCBI. Taxonomic matching uses `nodes.dmp` and `merged.dmp`. If no indexed genome matches, SamovaR queries NCBI for a complete RefSeq assembly and updates `genomes.data`.
+The local run directory and genome catalog are checked before NCBI. Taxonomic matching uses `nodes.dmp` and `merged.dmp`. If no indexed genome matches, SAMOVAR queries NCBI for a complete RefSeq assembly and updates `genomes.data`.
 
 ```bash
 samovar prepare --output_dir RUN \

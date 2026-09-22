@@ -1,6 +1,6 @@
 # Generate, prepare, exec
 
-SamovaR uses three commands around one run directory:
+SAMOVAR uses three commands around one run directory:
 
 | Command | What it does |
 |---|---|

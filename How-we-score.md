@@ -1,6 +1,6 @@
 # How we score
 
-SamovaR scores four different parts of the pipeline. These use separate tool contracts.
+SAMOVAR scores four different parts of the pipeline. These use separate tool contracts.
 
 | Stage | Tool type and prepare flag | What is scored |
 |---|---|---|
@@ -11,7 +11,7 @@ SamovaR scores four different parts of the pipeline. These use separate tool con
 
 ## Per-read annotation scores
 
-SamovaR compares every annotator with a known true taxid per read. Truth usually comes from simulator headers, or from a `true` column in the combined annotation table.
+SAMOVAR compares every annotator with a known true taxid per read. Truth usually comes from simulator headers, or from a `true` column in the combined annotation table.
 
 Results are written under `regenerated_annotations_plots/` for individual tools and the consensus, and under `reprofiled_annotations_plots/` for the same set plus SAMOVAR.
 
@@ -52,7 +52,7 @@ Here, *n*<sub>t</sub> is the true read count for taxid *t*, and n̂<sub>t</sub> 
 
 ### sklearn metrics
 
-SamovaR also calculates standard sklearn metrics over the same collapsed labels used in the heatmap.
+SAMOVAR also calculates standard sklearn metrics over the same collapsed labels used in the heatmap.
 
 | Name | Meaning |
 |---|---|
@@ -98,7 +98,7 @@ If every read were called A, accuracy would be 0.5, accuracy purity would be 1, 
 
 ## OPAL-style profile scores
 
-[OPAL](https://github.com/CAMI-challenge/OPAL) scores taxonomic profiles rather than individual read labels. SamovaR always calculates the main OPAL-style values in Python.
+[OPAL](https://github.com/CAMI-challenge/OPAL) scores taxonomic profiles rather than individual read labels. SAMOVAR always calculates the main OPAL-style values in Python.
 
 The OPAL CLI is optional:
 
@@ -119,14 +119,14 @@ Presence in these metrics refers to taxa, not reads. Unclassified labels are ign
 - **Purity** is TP / (TP + FP).
 - **OPAL F1** is the harmonic mean of completeness and purity.
 - **Jaccard** is TP / (TP + FP + FN).
-- **Shannon diversity and equitability** are available in OPAL HTML, but not in SamovaR's Python table.
+- **Shannon diversity and equitability** are available in OPAL HTML, but not in SAMOVAR's Python table.
 - **Bray-Curtis distance** is Σ |â<sub>t</sub> − a<sub>t</sub>| / Σ (â<sub>t</sub> + a<sub>t</sub>).
 
 `opal_scores.png` contains completeness, purity, OPAL F1, Jaccard, L1, and Bray-Curtis. Their CSV columns are `completeness`, `opal_purity`, `opal_f1`, `jaccard`, `l1_norm`, and `bray_curtis`, with `opal_tp`, `opal_fp`, and `opal_fn` for the counts.
 
 ## Spearman heatmaps and MultiQC
 
-For Regenerated and Reprofiled results, SamovaR writes a Spearman heatmap containing:
+For Regenerated and Reprofiled results, SAMOVAR writes a Spearman heatmap containing:
 
 - taxonomic annotator columns;
 - the top 20 `feat_*` columns;

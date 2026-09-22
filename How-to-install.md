@@ -43,7 +43,7 @@ samovar tools --status
 
 Required programs (must be present after `./install.sh`):
 
-| Program | Role in SamovaR |
+| Program | Role in SAMOVAR |
 |---------|-----------------|
 | **python** | Pipeline runtime (`python_path`) |
 | **iss** | Default `samovar generate` (InSilicoSeq) |
@@ -51,7 +51,7 @@ Required programs (must be present after `./install.sh`):
 | **C++ combiner** | Merge annotator reports (`make -C src/cpp`) |
 | **cnsplots / altair** | Pipeline plots |
 
-Annotators (Kraken2, Kaiju, …) are **not** required to install SamovaR. Configure them when you `samovar prepare`.
+Annotators (Kraken2, Kaiju, …) are **not** required to install SAMOVAR. Configure them when you `samovar prepare`.
 
 ---
 
@@ -65,13 +65,13 @@ Install extras **after** the core package (they import `samovar`). You can stack
 SAMOVAR_INSTALL_CAMISIM=1 SAMOVAR_INSTALL_NANOSIM=1 ./install.sh
 ```
 
-Fragile simulators (**NanoSim**, **ART**) go into **separate conda prefixes** under `~/.cache/samovar/envs/` so they never pin scikit-learn 0.23 into the SamovaR env. Point SamovaR at them with `tool_envs` / `*_path` in `config.json` (see below).
+Fragile simulators (**NanoSim**, **ART**) go into **separate conda prefixes** under `~/.cache/samovar/envs/` so they never pin scikit-learn 0.23 into the SAMOVAR env. Point SAMOVAR at them with `tool_envs` / `*_path` in `config.json` (see below).
 
 ---
 
 ### OPAL (CAMI HTML profiles)
 
-**In SamovaR:** pipeline plots always include OPAL-*style* metrics in Python. If `opal.py` is installed, `exec` also writes CAMI `.profile` files and the official OPAL HTML under `<plots>/opal/`. Disable a run with `SAMOVAR_OPAL=0`.
+**In SAMOVAR:** pipeline plots always include OPAL-*style* metrics in Python. If `opal.py` is installed, `exec` also writes CAMI `.profile` files and the official OPAL HTML under `<plots>/opal/`. Disable a run with `SAMOVAR_OPAL=0`.
 
 **Install**
 
@@ -80,7 +80,7 @@ Fragile simulators (**NanoSim**, **ART**) go into **separate conda prefixes** un
 # or SAMOVAR_INSTALL_OPAL=1 ./install.sh
 ```
 
-Uses `pip install cami-opal --no-deps` so OPAL’s old numpy pins do not fight the SamovaR env.
+Uses `pip install cami-opal --no-deps` so OPAL’s old numpy pins do not fight the SAMOVAR env.
 
 **Check**
 
@@ -100,7 +100,7 @@ python -c "from samovar.opal import opal_executable; print(opal_executable())"
 
 ### MultiQC (HTML report)
 
-**In SamovaR:** `samovar prepare` turns the end-of-run MultiQC report **on by default when MultiQC is installed**. Native heatmaps/scatters/bars use MultiQC’s plot picker and `--export`. Disable with `--no-multiqc` or `SAMOVAR_MULTIQC=0`.
+**In SAMOVAR:** `samovar prepare` turns the end-of-run MultiQC report **on by default when MultiQC is installed**. Native heatmaps/scatters/bars use MultiQC’s plot picker and `--export`. Disable with `--no-multiqc` or `SAMOVAR_MULTIQC=0`.
 
 **Install**
 
@@ -126,7 +126,7 @@ multiqc --version
 
 ### CAMISIM (optional generate backend)
 
-**In SamovaR:** `samovar generate --simulator camisim` writes `.generate/configs/camisim.yaml`. Modes:
+**In SAMOVAR:** `samovar generate --simulator camisim` writes `.generate/configs/camisim.yaml`. Modes:
 
 | Mode | What happens |
 |------|----------------|
@@ -166,7 +166,7 @@ Nextflow (not bundled): `conda install -c bioconda nextflow` or https://nextflow
 
 ### NanoSim (ONT; sidecar env)
 
-**In SamovaR:** CAMISIM `--camisim-mode ont` and `hybrid`. NanoSim 3.x wants **Python 3.10** and **scikit-learn 0.23**. Installing it into the SamovaR env will break plots/ML.
+**In SAMOVAR:** CAMISIM `--camisim-mode ont` and `hybrid`. NanoSim 3.x wants **Python 3.10** and **scikit-learn 0.23**. Installing it into the SAMOVAR env will break plots/ML.
 
 **Install (recommended)**
 
@@ -205,7 +205,7 @@ CAMISIM Nextflow then uses that prefix instead of building a second conda env fo
 
 ### ART (Illumina; sidecar env)
 
-**In SamovaR:** CAMISIM `--camisim-mode illumina` and `hybrid`. Nextflow can also create ART on first run (`bioconda::art`). A sidecar env is faster and survives a clean Nextflow work dir.
+**In SAMOVAR:** CAMISIM `--camisim-mode illumina` and `hybrid`. Nextflow can also create ART on first run (`bioconda::art`). A sidecar env is faster and survives a clean Nextflow work dir.
 
 **Install**
 
@@ -237,7 +237,7 @@ art_illumina -h    # after the env bin dir is on PATH, or call the absolute path
 
 ### wgsim
 
-**In SamovaR:** CAMISIM `--camisim-mode wgsim`. Often already on PATH with samtools. CAMISIM Nextflow can install it via conda.
+**In SAMOVAR:** CAMISIM `--camisim-mode wgsim`. Often already on PATH with samtools. CAMISIM Nextflow can install it via conda.
 
 **Install yourself:** `conda install -c bioconda wgsim`
 
@@ -247,7 +247,7 @@ art_illumina -h    # after the env bin dir is on PATH, or call the absolute path
 
 ### R package (`samovaR`)
 
-**In SamovaR:** optional annotation regenerator from GitHub branch [`r-package`](https://github.com/ctlab/samovar/tree/r-package). Not needed for the Python ensemble.
+**In SAMOVAR:** optional annotation regenerator from GitHub branch [`r-package`](https://github.com/ctlab/samovar/tree/r-package). Not needed for the Python ensemble.
 
 **Install**
 
@@ -261,7 +261,7 @@ art_illumina -h    # after the env bin dir is on PATH, or call the absolute path
 
 ### Annotators (Kraken2, Kaiju, MetaPhlAn, Centrifuge, …)
 
-**In SamovaR:** ensemble members at `samovar prepare`. Each can live in **its own conda env**.
+**In SAMOVAR:** ensemble members at `samovar prepare`. Each can live in **its own conda env**.
 
 ```json
 {

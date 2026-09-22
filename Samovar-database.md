@@ -12,7 +12,7 @@ SAMOVAR_DATABASE=/path/to/samovar/genomes ./install.sh
 
 ```text
 $SAMOVAR_DATABASE/
-  processed/   # genomes used by SamovaR: {accession}.fa.gz
+  processed/   # genomes used by SAMOVAR: {accession}.fa.gz
   raw/         # retained only with --raw-genomes 1
   proteomes/   # shared protein/GFF cache
   taxdump/     # default NCBI taxdump
@@ -26,7 +26,7 @@ SAMOVAR_TAXDUMP=/path/to/ncbi/taxdump \
 ./install.sh
 ```
 
-The taxdump directory contains files such as `nodes.dmp`, `names.dmp`, and `merged.dmp`. SamovaR reuses these for taxonomy lookup and links the relevant files into annotator databases instead of downloading another copy.
+The taxdump directory contains files such as `nodes.dmp`, `names.dmp`, and `merged.dmp`. SAMOVAR reuses these for taxonomy lookup and links the relevant files into annotator databases instead of downloading another copy.
 
 Processed NCBI assemblies are named `{GCF_... or GCA_...}.fa.gz`. Initial generation, table-to-read generation, and metagenome generation use that name, while still accepting the older `*-processed.fasta.gz` layout.
 
@@ -44,7 +44,7 @@ Bundled ISS test genomes are catalogued under synthetic keys such as `562_test` 
 
 ## Download and reuse
 
-Before downloading from NCBI, SamovaR checks:
+Before downloading from NCBI, SAMOVAR checks:
 
 1. the genome catalog;
 2. `{accession}.fa.gz` in the shared store;

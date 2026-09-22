@@ -119,7 +119,7 @@ You can also edit the JSON by hand. Unknown extra keys are ignored; keep the nes
 
 #### `compilers`
 
-Interpreters and compilers used to *run* SamovaR. `*_libs` lists are extra prefixes (empty = system/default). Do not repeat these paths under `tools` except as the runnable binaries (`python`, `R`, `g++`).
+Interpreters and compilers used to *run* SAMOVAR. `*_libs` lists are extra prefixes (empty = system/default). Do not repeat these paths under `tools` except as the runnable binaries (`python`, `R`, `g++`).
 
 #### `API`
 
@@ -151,7 +151,7 @@ samovar prepare --kaiju-test "kaiju fungi"
 samovar prepare --metaphlan-test "metaphlan jan25"
 ```
 
-Legacy `[name, path, flags]` triples still parse. NCBI `nodes.dmp` / `names.dmp` stay in `genomes.taxdump` (env `SAMOVAR_TAXDUMP`); if that is empty, SamovaR also looks at `databases.taxdump.ncbi`.
+Legacy `[name, path, flags]` triples still parse. NCBI `nodes.dmp` / `names.dmp` stay in `genomes.taxdump` (env `SAMOVAR_TAXDUMP`); if that is empty, SAMOVAR also looks at `databases.taxdump.ncbi`.
 
 #### `workflows`
 
