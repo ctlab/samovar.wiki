@@ -11,6 +11,8 @@ SAMOVAR uses three commands around one run directory:
 
 `generate` is not a checkpoint. The default exec window is `setup_reads` through `viz_reprofiled`.
 
+`samovar prepare` asks to import programs and databases it names, same as [install ask](How-to-install#ask-mode). `--autoimport 1` records what it can find; `--autoimport 0` skips that. Illumina single-end FASTQ is accepted: a sample with no R2, or a hybrid library that includes single-end reads, is annotated with the single-end command of each tool.
+
 ```mermaid
 flowchart TD
     subgraph generate["samovar generate"]

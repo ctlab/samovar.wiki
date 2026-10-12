@@ -20,7 +20,7 @@ samovar prepare --output_dir RUN --reprofiler adaboost
 samovar prepare --output_dir RUN --reprofiler linear
 ```
 
-`--ml` is an alias of `--reprofiler`.
+`--ml` is an alias of `--reprofiler`. `--cores` sets the training threads. `--gpu` fits RandomForest and logistic regression with cuML when CUDA is available; AdaBoost stays on CPU.
 
 | Method | Behaviour |
 |---|---|
@@ -47,7 +47,7 @@ When `--use-priors` has abundance information for at least two taxa, the linear 
 | Regenerated abundance | `regenerated/.regenerated_abundance/*.csv` | Ground-truth community counts used to simulate the reads. Custom methods may use these for priors or calibration. |
 | Initial annotations | `initial_annotations/*.annotation.csv` | Tables to which the trained model is applied. |
 
-Numeric features are used directly. Categorical features such as assembly `MAG_ID` are factorized. At prediction time, unanimous non-zero taxonomic votes override the fitted model.
+Numeric features (including read `length`) are used directly. Categorical features such as assembly `MAG_ID` / `MAP_MAG_ID` are factorized. At prediction time, unanimous non-zero taxonomic votes override the fitted model.
 
 If no usable training rows contain `true`, SAMOVAR can only pass through an existing truth column; it cannot learn a biological correction from unlabeled reads.
 

@@ -15,6 +15,8 @@ SAMOVAR compares every annotator with a known true taxid per read. Truth usually
 
 Results are written under `regenerated_annotations_plots/` for individual tools and the consensus, and under `reprofiled_annotations_plots/` for the same set plus SAMOVAR.
 
+Spearman heatmaps (`spearman_correlation*`) compare tax columns, the top feature columns, and `true` when it is present. The default draws 10 000 reads from each sample and correlates them in parallel in C++ (Fisher z-mean across samples). `compare_annotations.py --spearman-full`, or `SAMOVAR_SPEARMAN_FULL=1`, uses the concatenated table instead. Initial-annotation plots skip this matrix.
+
 By default, plots remap taxids to genus with `--rank genus`. Use `--rank none` to compare exact taxids. This remapping affects plots and scores, not the combined CSV files. Predictions outside the true taxon set are collapsed to `other`, except for the purity calculation described below. Unclassified values, `0`, and `other` are never treated as true source taxa.
 
 ### Output files

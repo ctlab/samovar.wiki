@@ -41,6 +41,30 @@ samovar tools --status
 | `NCBI_EMAIL=you@institution.edu` | Entrez email for genome fetch |
 | `SAMOVAR_CONDA=/path/to/mamba` | Conda/mamba used for sidecar envs (NanoSim, ART) |
 
+### Ask mode
+
+```bash
+./install.sh ask          # core install, then Kraken2 and Kaiju
+./install.sh full ask     # core install, then every supported program
+./install.sh full ask --no-check   # same, without launching each import
+```
+
+`SAMOVAR_INSTALL_ASK=1` is the same as `ask`. Each prompt is one short line: `conda ENV EXEC`, `base EXEC`, or `no`. The default is whatever that tool already has in `config.json`. A failed import is asked again and does not skip ahead. Helper binaries next to the tool (for example `kraken2-build`) are offered from the same directory. `full ask` then runs the program (`--help`, `-h`, `--version`, or with no arguments) and keeps it when there is output.
+
+At the end, ask mode can run [examples/smoketest](https://github.com/ctlab/samovar/blob/main/examples/smoketest/pipeline.sh) and asks how many threads to use (default: three quarters of the CPUs).
+
+`samovar prepare` uses the same dialogue for tools and databases named on the command line. `--autoimport 1` records resolvable paths without a prompt; `--autoimport 0` imports nothing.
+
+### Update an existing checkout
+
+```bash
+samovar update                 # git pull of the installed branch, then ./install.sh full ask
+samovar update --auto          # pull, then refresh tools already in the config; no prompts
+samovar update --branch main
+```
+
+The conda env from `environment.yml` is created only when it is missing.
+
 Required programs (must be present after `./install.sh`):
 
 | Program | Role in SAMOVAR |

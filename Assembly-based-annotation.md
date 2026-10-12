@@ -8,7 +8,21 @@ The assembly pipeline is exposed as a normal annotator. It reads FASTQ with `-i`
 | `taxID` | NCBI taxid assigned through the selected MAG. |
 | `MAG_ID` | MAG assigned to the read. |
 
-The combiner stores taxonomy as `taxID_<tool>_<n>` and MAG identity as `feat_<tool>_<n>_MAG_ID`. Annotation scoring uses the taxonomic column. Reprofilers may also use `MAG_ID` as a categorical feature.
+The combiner stores taxonomy as `taxID_<tool>_<n>` and MAG identity as `feat_<tool>_<n>_MAG_ID`. Annotation scoring uses the taxonomic column. Reprofilers factorize `MAG_ID` and can use it as a feature. Empty MAG directories are skipped.
+
+Bin filenames are not stable across a new assembly. Two modes fix that (`samovar prepare --mag-mode`):
+
+| Mode | What the feature is |
+|------|---------------------|
+| `homology` (default) | Tetranucleotide (k=4) profiles. A normal model treats each frequency as binomial noise, floored at about 20 kb. Clusters within that error share one id (`M0001`, …), saved in `MAG/catalog.tsv`. Regenerated bins reuse those ids. Column: `feat_*_MAG_ID`. |
+| `map-initial` | Regenerated reads are mapped onto the MAGs from the initial annotation. New bin ids are not kept. Column: `feat_*_MAP_MAG_ID`. |
+
+```bash
+samovar prepare --output_dir RUN --assembly-test "assembly ." --mag-mode homology
+samovar prepare --output_dir RUN --assembly-test "assembly ." --mag-mode map-initial
+```
+
+See `examples/mag_identity/`.
 
 The pipeline is:
 
@@ -43,6 +57,8 @@ Each inner stage can be replaced with a tool imported through [Custom-tools-impo
 | `mag_quantifier` | `-b` BAM, `-r` MAG directory, `-o` | MAG abundance table. |
 | `taxon_quantifier` | `-a` MAG abundance, `-x` taxonomy, `-o` | `taxid` + `N_*` abundance table. |
 | `read_assigner` | `-b` BAM, `-x` taxonomy, `-o` | Headered `seq`, `taxID`, `MAG_ID` table. |
+| `mag_homology` | `-c` MAG dir, optional `-r` catalog, `-o` | TSV `query`, `mag_id`, `reference`, `rms_z`, `match`. |
+| `mag_mapping` | `-i`/`-I`, `-r` initial MAG dir, optional `-x`, `-o` | Headered `seq`, `taxID`, `MAP_MAG_ID`. |
 
 ## Multi-binner runs
 

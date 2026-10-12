@@ -16,7 +16,7 @@ samovar prepare --output_dir RUN \
   --kmer-encoder-test "kmer_encoder ."
 ```
 
-An annotator may return taxonomic calls, features, or both. Combined tables name them `taxID_<tool>_<n>[_id]` and `feat_<tool>_<n>[_id]`. Annotation scoring uses only `taxID_*` columns. Reprofiling can use both taxonomic votes and `feat_*` columns.
+An annotator may return taxonomic calls, features, or both. Combined tables name them `taxID_<tool>_<n>[_id]` and `feat_<tool>_<n>[_id]`. Read length is added as its own feature column. Annotation scoring uses only `taxID_*` columns. Reprofiling can use taxonomic votes, length, and `feat_*` columns.
 
 ## Taxonomic annotators
 
@@ -27,7 +27,8 @@ An annotator may return taxonomic calls, features, or both. Combined tables name
 | Kraken / KrakenUniq | `--kraken-test "kraken NAME"` or `--krakenuniq-test "krakenuniq NAME"` | Produces `taxID_*`. KrakenUniq databases can be built with `samovar build --type krakenunique`. |
 | MetaPhlAn | `--metaphlan-test "metaphlan DB"` | Produces clade taxIDs. Supply a MetaPhlAn Bowtie2 index; `samovar build` does not build it. |
 | Dummy | `--dummy-test "dummy ."` | Returns the constant NCBI taxid `9606`. Aliases are `constant` and `constant9606`. This is mainly useful for tests. |
-| Assembly | `--assembly-test "assembly DB"` | Produces `taxID_*` plus the categorical feature `MAG_ID`. The nested assembly pipeline is described in [Assembly-based-annotation](Assembly-based-annotation). |
+| Assembly | `--assembly-test "assembly DB"` | Produces `taxID_*` plus `MAG_ID` or `MAP_MAG_ID`. Ids are stable across reassembly. See [Assembly-based-annotation](Assembly-based-annotation). |
+| Metax | `--metax-test "metax DB"` | Custom-contract annotator (`seq`, taxID). Import with `./install.sh full ask` or `samovar tools import`. |
 
 Centrifuge is available through the custom `centrifuge.sh` wrapper rather than as a native parser. Its database argument is an index prefix with files such as `*.1.cf`.
 
