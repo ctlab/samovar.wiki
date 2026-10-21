@@ -40,6 +40,12 @@ Regenerated files retain `{sample}_{annotator}_R1.fastq` names (or `.fastq.gz`),
 
 Existing regenerated FASTQs are reused. Runs affected by the earlier ISS substitution must be repeated in a new output directory with the intended generator, including re-annotation and reprofiler training; changing a filename or reusing an old model does not correct them.
 
+## Ground truth for ONT and hybrid reads
+
+NanoSim normalizes sequence IDs. SAMOVAR uses the same normalization when staging genomes and recovering each read's source taxid, including duplicated genome names with suffixes. Pooled filenames such as `sample_0.fq` never supply a taxid. Each recovered source must have a positive numeric NCBI taxid; unknown read IDs and ambiguous normalized genome IDs stop generation instead of producing empty or incorrect ground truth. An explicit resolved taxid replaces an invalid existing tag such as `taxid:sample_0`.
+
+Genome filenames and catalog entries must resolve to a numeric taxid, or the FASTA must carry a numeric `taxid:` header tag. Arbitrary filenames are not silently assigned to taxid `1`. See [SAMOVAR database](Samovar-database#taxonomy-lookup-and-incomplete-cache-entries) for recovery after a temporary taxonomy-lookup failure. Existing affected FASTQs and downstream results must be generated again; cache repair does not rewrite old runs.
+
 ## Abundance-table regeneration
 
 Select a table generator with `--table_reads_generator`. Every generator receives observed annotations or abundance tables and writes `taxid` + `N_*` tables.

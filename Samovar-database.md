@@ -56,9 +56,17 @@ An existing file is hardlinked or copied into the run directory. Already indexed
 
 | `samovar generate --reindex` | New files | Catalog behaviour |
 |---|---|---|
-| `0` | `$out/.genomes/processed/` | Catalog is not updated. |
+| `0` | `$out/.genomes/processed/` | No new catalog entry; incomplete existing entries may be repaired. |
 | `1` | Shared `processed/`, also staged under `$out/.genomes/` | Catalog is updated. |
 | `2` | `$out/.genomes/processed/` | Catalog is updated in place. |
+
+## Taxonomy lookup and incomplete cache entries
+
+Assembly downloads require a positive numeric NCBI taxid. Taxonomy resolution tries the assembly report and Entrez, retries up to three times with warnings, and stops materialization if the taxid remains unresolved. A temporary lookup failure no longer creates a processed download or a catalog entry with an accession in place of a taxid.
+
+When an existing accession entry has no numeric taxid, SAMOVAR recovers it from a numeric FASTA header or retries NCBI before reusing the file. On success it repairs the catalog entry and replaces invalid or missing `taxid:` header tags. Header repair uses an atomic replacement, preserving hardlinks already staged into older runs. A valid cached taxid needs no new NCBI lookup. With `--reindex 0`, new files stay unindexed; ISS and CAMISIM recover their numeric taxid from the processed FASTA header. `SAMOVAR_INJECT_TAXID=0` still disables header injection.
+
+Retry the same accession command after NCBI recovers; deleting the genome cache is unnecessary. Previously generated reads, annotations, scores, and models are not rewritten. Repeat affected runs in a new output directory so their ground truth and trained model are rebuilt.
 
 ## Index and reindex
 
