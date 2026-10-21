@@ -25,6 +25,21 @@ Optional read QC is imported with `samovar tools import --type QC`. It runs at `
 
 Kaiju and Kraken indexes live under `databases` and are separate from the processed genome library. Genome fetching also populates the shared proteome cache when Kaiju data are needed, so each annotator database does not download the same proteome again.
 
+## Choosing the read simulator
+
+Select the simulator explicitly for regeneration, including when the initial reads already exist:
+
+```bash
+samovar prepare --input_dir ONT_READS --output_dir NEW_RUN \
+  --reads_generator nanosim
+```
+
+`iss` remains the default. `nanosim` (alias `ont`) uses CAMISIM/NanoSim and produces single-end long reads; `art`, `wgsim`, and `hybrid` use their corresponding CAMISIM simulators. They receive the selected regenerated abundance tables and resolved genomes, rather than designing another random community. Imported and prepare-time generator flags are passed to the simulator. A simulator failure stops regeneration instead of substituting ISS reads. CAMISIM and the selected simulator must be installed; the default NanoSim profile controls the long-read length distribution.
+
+Regenerated files retain `{sample}_{annotator}_R1.fastq` names (or `.fastq.gz`), with taxid and read-type tags in their headers. ONT has no R2; a hybrid library containing single-end reads is flattened into R1. Per-sample simulator configuration and logs are kept under `regenerated/.camisim/`.
+
+Existing regenerated FASTQs are reused. Runs affected by the earlier ISS substitution must be repeated in a new output directory with the intended generator, including re-annotation and reprofiler training; changing a filename or reusing an old model does not correct them.
+
 ## Abundance-table regeneration
 
 Select a table generator with `--table_reads_generator`. Every generator receives observed annotations or abundance tables and writes `taxid` + `N_*` tables.
@@ -149,6 +164,6 @@ Use `samovar generate` to create initial reads from a genome directory or `--acc
 
 Use `samovar exec` with the `regenerate_reads` checkpoint to create training and evaluation reads from annotation-derived abundance tables. Its output goes to `regenerated/`.
 
-Using `--simulator camisim --camisim-mode table` during `generate` affects the initial generation stage. It does not make the later regeneration checkpoint rerun CAMISIM unless a CAMISIM metagenome generator is selected there.
+Using `--simulator camisim --camisim-mode table` during `generate` affects the initial generation stage. Choose `--reads_generator` or `--metagenome_generator` explicitly on `samovar prepare` for the later regeneration checkpoint; the initial generate settings do not select that backend.
 
 The genome catalog and `--reindex` behaviour are described in [Samovar-database](Samovar-database).
