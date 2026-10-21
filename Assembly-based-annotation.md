@@ -41,6 +41,24 @@ FASTQ
   -> seq, taxID, MAG_ID
 ```
 
+## Hybrid Illumina + ONT assembly
+
+Install SPAdes through the existing optional installer:
+
+```bash
+./install.sh SPAdes minimap2
+```
+
+Select `--assembler spades` with `--assembly-test "assembly DB"` for the MAG pipeline. MegaHIT remains the default for that pipeline. The lightweight `--custom-test "assembly_hybrid KRAKEN2_DB"` wrapper uses SPAdes, minimap2/samtools, and Kraken2 directly.
+
+Generated hybrids retain their original Illumina R1/R2 and ONT files beside the merged classifier R1. Prepare copies these libraries, regeneration retains them (including gzip output), and QC processes them in the corresponding trimmed directory. They are not discovered as extra samples. Keep these companion files when moving a run.
+
+SPAdes receives Illumina pairs as `-1/-2` (or unpaired short reads as `-s`) and ONT as `--nanopore`, with `--only-assembler`. This is plain hybrid SPAdes; it does not automatically enable metaSPAdes. See the [SPAdes hybrid documentation](https://ablab.github.io/spades/hybrid.html) and [input options](https://ablab.github.io/spades/running.html).
+
+For older flattened FASTQ files without companion libraries, adapters split by `read_type` tags and pass the short reads as SE. Lost pairing cannot be reconstructed reliably; regenerate reads to restore the original pairs. Mixed tagged/untagged inputs and unsupported read types fail explicitly. Untagged external FASTQ retain their selected assembler's interpretation; supply technology tags or matching library files for mixed input.
+
+MegaHIT receives only the short-read portion of a typed hybrid, and Flye receives only ONT. They do not perform a joint hybrid assembly. A typed sample with no suitable reads fails before launching the assembler. Minimap2 maps short reads with `sr` and ONT with `map-ont`, then merges and indexes the BAM for downstream stages.
+
 ## Importable inner stages
 
 Each inner stage can be replaced with a tool imported through [Custom-tools-import](Custom-tools-import).
@@ -138,7 +156,7 @@ samovar tools import \
 The optional installer targets are:
 
 ```bash
-./install.sh MegaHIT minimap2 anvio CheckM2 DAS_Tool CoverM GTDB-Tk
+./install.sh MegaHIT SPAdes metaFlye minimap2 anvio CheckM2 DAS_Tool CoverM GTDB-Tk
 ```
 
 These are not required by the core installation.
@@ -147,7 +165,7 @@ These are not required by the core installation.
 
 | Slot | Built-in implementation |
 |---|---|
-| `assembler` | MegaHIT |
+| `assembler` | MegaHIT (short reads), metaFlye (ONT), SPAdes (short / hybrid) |
 | `gene_caller` | Prodigal |
 | `binner` | anvi'o |
 | `binner_qc` | CheckM2 |

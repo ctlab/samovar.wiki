@@ -30,6 +30,8 @@ An annotator may return taxonomic calls, features, or both. Combined tables name
 | Assembly | `--assembly-test "assembly DB"` | Produces `taxID_*` plus `MAG_ID` or `MAP_MAG_ID`. Ids are stable across reassembly. See [Assembly-based-annotation](Assembly-based-annotation). |
 | Metax | `--metax-test "metax DB"` | Custom-contract annotator (`seq`, taxID). Import with `./install.sh full ask` or `samovar tools import`. |
 
+`assembly_hybrid` is a custom wrapper using hybrid SPAdes, technology-specific minimap2 mapping, and Kraken2 contig classification. Use `--custom-test "assembly_hybrid KRAKEN2_DB"`; install `SPAdes` and `minimap2` through `install.sh` and register Kraken2 and its database. See [hybrid assembly](Assembly-based-annotation#hybrid-illumina--ont-assembly).
+
 Centrifuge is available through the custom `centrifuge.sh` wrapper rather than as a native parser. Its database argument is an index prefix with files such as `*.1.cf`.
 
 Custom annotators can be registered with `samovar tools import --type annotator`. Their parsed output is a headered table with `seq` and `taxID`.
