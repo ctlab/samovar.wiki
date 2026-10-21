@@ -46,6 +46,14 @@ NanoSim normalizes sequence IDs. SAMOVAR uses the same normalization when stagin
 
 Genome filenames and catalog entries must resolve to a numeric taxid, or the FASTA must carry a numeric `taxid:` header tag. Arbitrary filenames are not silently assigned to taxid `1`. See [SAMOVAR database](Samovar-database#taxonomy-lookup-and-incomplete-cache-entries) for recovery after a temporary taxonomy-lookup failure. Existing affected FASTQs and downstream results must be generated again; cache repair does not rewrite old runs.
 
+## Empty generated samples
+
+`--total_reads` is a per-sample budget: for ISS it counts paired fragments, so `--n_samples 2 --total_reads 20` requests 20 pairs for each sample. When no host genome is supplied, all of that budget goes to the metagenome; the default `host_fraction=RANDOM` does not reserve reads for an absent host. An explicitly named missing host genome is an error.
+
+ISS and CAMISIM check every requested sample's final R1 file for at least one complete FASTQ record. A zero exit status from the simulator is insufficient if any sample is empty or missing. Generation then fails and names the affected samples; increase read depth or inspect the simulator output before continuing. This applies to table-based generation as well. An R2 file is not required for single-end ONT reads.
+
+Previously skipped inputs or empty samples are not reconstructed automatically. Resolve the conflicting names or generation settings and repeat the affected run in a new output directory.
+
 ## Abundance-table regeneration
 
 Select a table generator with `--table_reads_generator`. Every generator receives observed annotations or abundance tables and writes `taxid` + `N_*` tables.
