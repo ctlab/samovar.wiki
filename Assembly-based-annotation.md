@@ -176,6 +176,12 @@ These are not required by the core installation.
 | `taxon_quantifier` | Python join of MAG counts and taxonomy |
 | `read_assigner` | Python primary-BAM-hit assignment |
 
+### metaFlye read mode and empty assemblies
+
+metaFlye uses `flye --meta --nano-raw` by default for noisy ONT reads, including NanoSim output. For high-quality ONT reads, register Flye with `--flags='--nano-hq'` (or `--flags='--nano-hq --read-error 0.03'` when appropriate) through `samovar tools import -n flye --type assembler --exec-path /path/to/flye`. An explicit `SAMOVAR_CONFIG` selects the install config for the generated pipeline and remains selected after sourcing its environment file. Imported flags are honored by the built-in adapter; Python callers can override the read mode through `extra`. Read files are passed immediately after the selected read-mode option, as required by Flye's native CLI.
+
+A successful assembler run without contigs produces an empty FASTA, as with MegaHIT. Flye also exits with code 1 when its fresh `flye.log` explicitly reports “No contigs were assembled” or “No disjointigs were assembled”; these outcomes likewise produce an empty FASTA. Other failures still propagate. When assembly is empty, the composite annotator skips downstream stages and writes only the `seq`, `taxID`, and `MAG_ID` (or `MAP_MAG_ID`) header.
+
 CoverM and CheckM2 do not produce per-read taxIDs, and GTDB-Tk classifies MAGs rather than reads. The final two Python stages roll MAG counts up to taxa and assign reads through their primary MAG hit.
 
 For local contract tests, the nested slots also have identity implementations. They let the outer assembly annotator run without the full toolchain and should be treated as debugging helpers, not biological methods.
