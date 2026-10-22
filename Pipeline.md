@@ -44,7 +44,7 @@ MultiQC is a footer produced after the selected window. It is not a valid start 
 
 ## Input sample names and collisions
 
-Input reads use a flat directory with one R1 and at most one R2 file per sample. Both `_R1`/`_R2` and `_1`/`_2`, `.fastq`/`.fq`, and gzip are supported. R1 and R2 are two mates of one sample; multiple files for the same sample and mate are ambiguous. For example, `sample_R1.fastq` and `sample_1.fq` collide, as do compressed and uncompressed R1 copies with the same sample stem.
+Input reads use a flat directory with one R1 and at most one R2 file per sample. Both `_R1`/`_R2` and `_1`/`_2`, `.fastq`/`.fq`, and gzip are supported. Single-end files can also omit the mate suffix: `sample.fastq`, `sample.fq`, and their gzip variants are recognized as sample `sample`, without renaming. Explicit `_R2`/`_2` files are never discovered as separate SE samples. R1 and R2 are two mates of one sample; multiple files for the same sample and mate are ambiguous. For example, `sample.fastq` and `sample_R1.fastq` collide, as do `sample_R1.fastq` and `sample_1.fq`, as do compressed and uncompressed R1 copies with the same sample stem.
 
 `samovar prepare` rejects such collisions with the sample name and conflicting paths. It also checks the destination `initial/`: a different source must not replace an existing sample. Staging validates all transfers before writing files. Reusing the same links or unchanged copied files for a resumed run is allowed. Give distinct sample stems to distinct inputs; changing only the extension does not create a new sample.
 
