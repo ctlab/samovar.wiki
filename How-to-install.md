@@ -75,7 +75,9 @@ Required programs (must be present after `./install.sh`):
 | **C++ combiner** | Merge annotator reports (`make -C src/cpp`) |
 | **cnsplots / altair** | Pipeline plots |
 
-Annotators (Kraken2, Kaiju, …) are **not** required to install SAMOVAR. Configure them when you `samovar prepare`.
+The plain core install does not require external annotators. `./install.sh full` installs Kraken2 and Kaiju, including their database-building helpers, in separate conda environments and registers absolute executable paths in the main config. Installation failure for either annotator stops `full` with an error.
+
+`./install.sh ask` prompts for these two tools: import an existing binary/conda environment or choose installation into a managed sidecar. The installation choice uses the same mechanism as `full` and the individual commands `./install.sh Kraken2` / `./install.sh Kaiju`. `full ask` includes these prompts along with the optional tools. No classifier environment is added to the shared runtime PATH. Reference databases remain a separate setup step.
 
 ---
 
@@ -344,4 +346,5 @@ After editing config, re-run `samovar generate` / `prepare` / `exec` so scripts 
 | ART | no | `./install.sh ART` (sidecar env) |
 | wgsim / samtools | no | bioconda, or ART sidecar |
 | R / samovaR | no | `./install.sh R-package` |
-| Kraken2, Kaiju, MetaPhlAn, … | no | own conda env + `tool_envs` |
+| Kraken2, Kaiju | with `full`; import/install via `ask` | `./install.sh Kraken2` / `./install.sh Kaiju` |
+| MetaPhlAn, other annotators | no | import through `full ask` |
