@@ -27,16 +27,18 @@ Kaiju and Kraken indexes live under `databases` and are separate from the proces
 
 ## Choosing the read simulator
 
-Select the simulator explicitly for regeneration, including when the initial reads already exist:
+Use `--reads_generator` to select the simulator for regeneration, including when the initial reads already exist:
 
 ```bash
 samovar prepare --input_dir ONT_READS --output_dir NEW_RUN \
   --reads_generator nanosim
 ```
 
-`iss` remains the default. `nanosim` (alias `ont`) uses CAMISIM/NanoSim and produces single-end long reads; `art`, `wgsim`, and `hybrid` use their corresponding CAMISIM simulators. They receive the selected regenerated abundance tables and resolved genomes, rather than designing another random community. Imported and prepare-time generator flags are passed to the simulator. A simulator failure stops regeneration instead of substituting ISS reads. CAMISIM and the selected simulator must be installed; the default NanoSim profile controls the long-read length distribution.
+For an input FASTQ explicitly tagged with both short-read and ONT `read_type` values, `prepare` selects `hybrid` unless a generator was selected on the CLI or through an input YAML. A pending hybrid `generate` configuration for the same run is also inherited before FASTQs exist. Untagged inputs keep the `iss` default. `nanosim` (alias `ont`) uses CAMISIM/NanoSim and produces single-end long reads; `art`, `wgsim`, and `hybrid` use their corresponding CAMISIM simulators. They receive the selected regenerated abundance tables and resolved genomes, rather than designing another random community. Imported and prepare-time generator flags are passed to the simulator. A simulator failure stops regeneration instead of substituting ISS reads. CAMISIM and the selected simulator must be installed; the default NanoSim profile controls the long-read length distribution.
 
 Regenerated files retain `{sample}_{annotator}_R1.fastq` names (or `.fastq.gz`), with taxid and read-type tags in their headers. ONT has no R2. A hybrid retains a flattened R1 for classifiers and separate `{sample}_{annotator}_illumina_R1/R2` and `_ont_R1` libraries for assembly; generated inputs use `{n}_illumina_R1/R2` and `{n}_ont_R1` beside `{n}_full_R1`. These companion libraries survive prepare and QC without becoming separate samples. See [hybrid assembly](Assembly-based-annotation#hybrid-illumina--ont-assembly). Per-sample simulator configuration and logs are kept under `regenerated/.camisim/`.
+
+Hybrid regeneration checks that both short-read and ONT tags are present in the merged output. Existing short-only FASTQs are not reused as a completed hybrid simulation. A hybrid simulation missing either technology fails before re-annotation or training.
 
 Existing regenerated FASTQs are reused. Runs affected by the earlier ISS substitution must be repeated in a new output directory with the intended generator, including re-annotation and reprofiler training; changing a filename or reusing an old model does not correct them.
 
