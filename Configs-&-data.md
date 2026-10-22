@@ -55,6 +55,12 @@ Install discovers compilers and tools on `PATH`, migrates any previous flat conf
 
 You can also edit the JSON by hand. Unknown extra keys are ignored; keep the nested shape below.
 
+### Runtime selection and paths
+
+The public launcher and generated scripts select Python from `compilers.python` in the install config. An ambient `PYTHON_PATH` or a different `python` / `python3` first in `PATH` does not override it. Snakemake and external tools are resolved through the same main config (`tools.<name>.exec.path`, with `tool_envs` compatibility); classifier environments are not added to the shared pipeline `PATH`.
+
+Output, input, config, and executable paths may contain spaces and Unicode. Quote paths in CLI arguments, for example `samovar generate --genome_dir "/data/my genomes" --output_dir "/data/my run"`. For an annotator option containing both an executable and a database, quote each path inside the option string: `--kraken2-test '"/tools/my env/bin/kraken2" "/data/my index"'`.
+
 ### Schema
 
 ```json

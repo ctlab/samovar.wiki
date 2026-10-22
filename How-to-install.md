@@ -289,13 +289,14 @@ art_illumina -h    # after the env bin dir is on PATH, or call the absolute path
 
 ```json
 {
-  "path": ["/opt/other-env/bin"],
   "tools": { "kaiju": "/opt/conda/envs/kaiju/bin/kaiju" },
   "tool_envs": { "kaiju": "/opt/conda/envs/kaiju", "kraken2": "/opt/conda/envs/kraken2" }
 }
 ```
 
-`path` and `tool_envs.<name>/bin` are prepended in generated `.log/samovar.sh`, so `bash .log/samovar.sh` finds them without `module load`. Extra dirs at runtime: `SAMOVAR_PATH=/more/bin`.
+SAMOVAR resolves each executable from the main install config (`tools.<name>.exec.path` or `tool_envs.<name>`). Generated scripts do not prepend classifier environments to the shared `PATH`. In particular, putting a Kraken2/Kaiju environment first in `PATH` does not replace the SAMOVAR interpreter: the launcher and generated pipelines use `compilers.python`, and Snakemake uses the configured tool entry. A missing configured Python is an installation error; run `./install.sh` to repair it.
+
+Register extra executables with `samovar tools import --name NAME --exec-path "/path with spaces/bin/NAME"` or `./install.sh ask`, rather than relying on `SAMOVAR_PATH`. Existing env files can still be sourced, but generated scripts restore the caller’s `PATH` before choosing the configured runtime. Regenerate old `generate.sh` / `.log/samovar.sh` scripts with `samovar generate` / `prepare` to obtain this behavior.
 
 Example (Kaiju only):
 
@@ -314,7 +315,7 @@ File: `~/.config/samovar/config.json` (copied to `build/config.json` on install)
 
 | Key | Meaning |
 |-----|---------|
-| `python_path` | Interpreter for generated scripts |
+| `compilers.python` | Interpreter for the launcher and generated scripts (`python_path` is accepted in legacy configs) |
 | `iss_path` | InSilicoSeq CLI |
 | `opal_path` / `multiqc_path` | Optional report tools |
 | `camisim_path` / `nextflow_path` | CAMISIM checkout and Nextflow |
@@ -322,7 +323,7 @@ File: `~/.config/samovar/config.json` (copied to `build/config.json` on install)
 | `tools.<name>` | Absolute executable for an annotator or helper (`name:version` objects) |
 | `databases.<tool>.<name>` | Annotator index (`path`, `flags`, `lazy-download`, `url`, `version`); import with `samovar tools import --type database` |
 | `tool_envs.<name>` | Conda/module **prefix**; `<prefix>/bin` is used |
-| `path` | Extra prefixes or `bin/` dirs prepended at runtime |
+| `path` | Legacy install metadata; register executable paths under `tools` instead of depending on runtime PATH injection |
 | `genomes` / `genome_dirs` | NCBI cache and extra assembly libraries |
 | `genomes.taxdump` | NCBI `nodes.dmp` / `names.dmp` (env `SAMOVAR_TAXDUMP`; fallback `databases.taxdump.ncbi`) |
 
