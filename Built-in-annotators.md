@@ -36,6 +36,23 @@ Centrifuge is available through the custom `centrifuge.sh` wrapper rather than a
 
 Custom annotators can be registered with `samovar tools import --type annotator`. Their parsed output is a headered table with `seq` and `taxID`.
 
+## Building Kraken / KrakenUniq databases
+
+`samovar build --type krakenunique` uses KrakenUniq; `--type kraken` is a compatibility alias for the same builder. Register `krakenuniq-build` and Jellyfish **1.x** in the main install config, alongside the annotator.
+
+```bash
+samovar build --type krakenunique \
+  --config_path genomes.yaml --db_path RUN/krakenuniq_db --threads 2
+```
+
+The minimizer length is chosen from the uncompressed library size: 12 below 512 MiB, 13 from 512 MiB, 14 from 2 GiB, and 15 from 8 GiB. This avoids allocating an 8 GiB minimizer index for a tiny reference library. Length 12 uses about 128 MiB for that index; the complete build needs additional RAM for k-mers and taxonomy.
+
+Use `--minimizer-len N` (1–30, with the builder's fixed k=31) to override this choice. This option applies to `kraken` / `krakenunique`. `--flags` retains its existing meaning: annotation flags recorded with `--index`, not database-build flags.
+
+SAMOVAR does not request synthetic genome/sequence taxids. The built database preserves the NCBI taxids in the library maps. Every build invokes KrakenUniq's `--rebuild`, regenerating indexes and root-level maps from `library/`, so an old cached map cannot preserve synthetic IDs or an earlier minimizer length. Re-run `samovar build` with the source-genome config to repair a database produced by older SAMOVAR versions. Existing annotation outputs must then be rerun as well.
+
+During namespace checking, a numeric taxid absent from the local NCBI dump is `unknown`, not evidence of GTDB. Known NCBI IDs still establish an NCBI column when some IDs are missing. Explicit GTDB lineage/name tokens retain the namespace mismatch check. This check does not translate old synthetic IDs back to their parents; rebuild the database for correct annotations.
+
 ## Feature generators
 
 | Tool | Prepare token | Columns |
