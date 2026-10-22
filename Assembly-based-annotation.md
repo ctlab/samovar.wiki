@@ -176,6 +176,10 @@ These are not required by the core installation.
 | `taxon_quantifier` | Python join of MAG counts and taxonomy |
 | `read_assigner` | Python primary-BAM-hit assignment |
 
+### Contig names and anvi'o
+
+The built-in anvi'o adapter accepts assembler FASTA headers, including MEGAHIT descriptions. It uses simple temporary identifiers (`c1`, `c2`, …) for both the contigs database and read mapping under `.anvio/`. Exported MAGs restore the original assembly identifiers; partial contigs retain anvi'o's `_partial_START_END` suffix. When clustering is skipped, `mag1.fa` preserves the original assembly. No manual FASTA renaming or BAM rewriting is needed.
+
 ### metaFlye read mode and empty assemblies
 
 metaFlye uses `flye --meta --nano-raw` by default for noisy ONT reads, including NanoSim output. For high-quality ONT reads, register Flye with `--flags='--nano-hq'` (or `--flags='--nano-hq --read-error 0.03'` when appropriate) through `samovar tools import -n flye --type assembler --exec-path /path/to/flye`. An explicit `SAMOVAR_CONFIG` selects the install config for the generated pipeline and remains selected after sourcing its environment file. Imported flags are honored by the built-in adapter; Python callers can override the read mode through `extra`. Read files are passed immediately after the selected read-mode option, as required by Flye's native CLI.
