@@ -124,3 +124,11 @@ Start-point checks are deliberately lightweight. In particular:
 The directory names and filename patterns are part of the pipeline contract: `initial/`, `*_trimmed/`, `*_reports/`, `*_annotations/`, `*.annotation.csv`, `.regenerated_abundance/`, and `combined_annotation_table.csv`.
 
 For the surrounding stages, see [Built-in-annotators](Built-in-annotators), [Metagenome-(re‐)generation](Metagenome-(re‐)generation), [How-we-score](How-we-score), and [Reprofiling](Reprofiling). Imported stage implementations are covered in [Custom-tools-import](Custom-tools-import).
+
+## Merging runs
+
+`samovar merge --mode initial --output_dir MERGED RUN_A RUN_B` combines initial artifacts and resumes at `viz_initial`; `--mode regenerated` includes regenerated artifacts and abundance and resumes at `viz_regenerated`.
+
+Samples with distinct names retain them. If any source samples collide, all source sample names receive stable prefixes in command-line order (`run1__`, `run2__`, …). Use `--prefix-runs` to request prefixes even without collisions. The same mapping is applied to FASTQ/report/annotation filenames, annotation `sample` values, and abundance `N_<sample>` columns. Read IDs are retained within each sample. Source runs are unchanged.
+
+`.log/merge.yaml` records source paths, exact sample mappings, and each source's prepare arguments loaded from Hydra. Actual artifacts determine which samples are present; Hydra alone does not enumerate files produced after prepare. Non-sample reports and logs are preserved under `.log/merge_sources/runN/` instead of colliding in sample directories. Sources must use the same annotator definitions (names, commands, databases and flags); worker counts may differ.
