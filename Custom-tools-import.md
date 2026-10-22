@@ -659,3 +659,12 @@ Snakemake, Nextflow, python, g++: path only.
 ## Built-in annotation tools
 
 `centrifuge`, `metauto`, `assembly_hybrid`, and the dummy constant-taxID classifier still go through `src/annotators/custom.sh` (`-p <name>`). Importing `centrifuge` only updates the binary location used *inside* that router, not the SAMOVAR `-i/-I/-d/-o` contract.
+
+
+### Native flags through custom.sh
+
+Router tools `metax`, `centrifuge`, and `metauto` receive native extras after their adapter-generated arguments. For example, `--metax-test "metax DB --min-read-len 80 --sequencer Nanopore"` passes both native options to `metax profile`. The `--` separator is optional for direct wrapper calls; argument order and quoted values are preserved without evaluating the native tail.
+
+Inputs, database, output paths, pairing, and the job's thread count belong to SAMOVAR. Duplicate adapter-owned options in extras are ignored (with warnings in the native tail), including MetaX `--db`, `--dmp-dir`, `--in-seq`, `--is-paired`, `--outprefix`, `--threads` and Centrifuge `-x`, `-1/-2/-U`, `-p`, `-S`, `--report-file`. MetaX `--sequencer` is a native default, so an explicit value replaces Illumina rather than adding a duplicate.
+
+Post-processing still writes the SAMOVAR annotation table to `-o`. MetaX fractional indexes without `classify.txt` keep the existing empty-output behavior. `assembly_hybrid` rejects a nonempty shared native tail explicitly because assembler and classifier options cannot be routed unambiguously; extras are never inserted into its Python code.
