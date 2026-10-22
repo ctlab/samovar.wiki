@@ -186,7 +186,13 @@ nextflow -version
 "tools": { "camisim": "/home/you/.cache/samovar/CAMISIM", "nextflow": "/usr/bin/nextflow" }
 ```
 
-Nextflow (not bundled): `conda install -c bioconda nextflow` or https://nextflow.io — then set `nextflow_path`.
+CAMISIM read modes require **Nextflow >=25.04.2**. Older releases use `conda create --mkdir`, which conda removed in 25.3 (including conda 26). [Nextflow 25.04.2 removed that option](https://github.com/nextflow-io/nextflow/releases/tag/v25.04.2).
+
+```bash
+./install.sh nextflow
+```
+
+This installs or upgrades Nextflow with the constraint `nextflow>=25.04.2`, checks the resulting version, and records its executable in the main SAMOVAR config (`tools.nextflow`). `full` and the installation choice in `full ask` use the same installer. A compatible version is reused. If `NXF_VER` pins an old release or an older launcher still precedes the installed binary on `PATH`, installation reports failure; correct that override and rerun the command. In offline mode, a compatible installation must already be available.
 
 ---
 
