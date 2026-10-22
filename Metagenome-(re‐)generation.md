@@ -44,6 +44,8 @@ Existing regenerated FASTQs are reused. Runs affected by the earlier ISS substit
 
 NanoSim normalizes sequence IDs. SAMOVAR uses the same normalization when staging genomes and recovering each read's source taxid, including duplicated genome names with suffixes. Pooled filenames such as `sample_0.fq` never supply a taxid. Each recovered source must have a positive numeric NCBI taxid; unknown read IDs and ambiguous normalized genome IDs stop generation instead of producing empty or incorrect ground truth. An explicit resolved taxid replaces an invalid existing tag such as `taxid:sample_0`.
 
+Illumina and wgsim read tags precede the `/1` or `/2` mate suffix, for example `read|taxid:562|read_type:illumina/1`. Kaiju truncates identifiers at the first slash; placing tags after the mate suffix loses both ground truth and read type in its reports. Re-harvesting simulator reads repairs the older tag order. Existing affected annotation reports must be regenerated, followed by scoring and any model training that used them.
+
 Genome filenames and catalog entries must resolve to a numeric taxid, or the FASTA must carry a numeric `taxid:` header tag. Arbitrary filenames are not silently assigned to taxid `1`. See [SAMOVAR database](Samovar-database#taxonomy-lookup-and-incomplete-cache-entries) for recovery after a temporary taxonomy-lookup failure. Existing affected FASTQs and downstream results must be generated again; cache repair does not rewrite old runs.
 
 ## Empty generated samples
