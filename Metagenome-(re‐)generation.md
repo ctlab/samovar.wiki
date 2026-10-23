@@ -54,6 +54,8 @@ Genome filenames and catalog entries must resolve to a numeric taxid, or the FAS
 
 `--total_reads` is a per-sample budget: for ISS it counts paired fragments, so `--n_samples 2 --total_reads 20` requests 20 pairs for each sample. When no host genome is supplied, all of that budget goes to the metagenome; the default `host_fraction=RANDOM` does not reserve reads for an absent host. An explicitly named missing host genome is an error.
 
+For ISS, `--host_genome` may use an arbitrary FASTA filename. SAMOVAR resolves a numeric host taxid from the genome catalog or the first FASTA header's `taxid:` tag. If neither provides a taxid, generation preserves unknown ground truth instead of using the filename as a taxid. This applies both to generation from genomes and to host spike-in for abundance-table generation.
+
 ISS and CAMISIM check every requested sample's final R1 file for at least one complete FASTQ record. A zero exit status from the simulator is insufficient if any sample is empty or missing. Generation then fails and names the affected samples; increase read depth or inspect the simulator output before continuing. This applies to table-based generation as well. An R2 file is not required for single-end ONT reads.
 
 Previously skipped inputs or empty samples are not reconstructed automatically. Resolve the conflicting names or generation settings and repeat the affected run in a new output directory.
