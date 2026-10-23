@@ -13,6 +13,14 @@ chmod +x install.sh
 ./install.sh
 ```
 
+`environment.yml` includes **pigz**, required by CAMISIM stages that concatenate and compress single-end and paired-end FASTQ files. For an existing SAMOVAR conda environment created before this dependency was added, activate it and run:
+
+```bash
+conda install -c conda-forge pigz
+```
+
+For installations outside conda, install `pigz` with the system package manager (for example, `apt install pigz`) and make it available on the CAMISIM execution `PATH`. The optional pigz acceleration in the C++ k-mer reader already falls back to zlib when pigz is unavailable.
+
 Without conda:
 
 ```bash
