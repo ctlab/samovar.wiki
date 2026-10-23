@@ -87,6 +87,10 @@ samovar prepare --output_dir RUN \
 
 This uses CAMISIM's community-design logic to make tables. Read simulation still follows the configured read or metagenome generator.
 
+The optional `samovar` generator calls the separate **samovaR R package**. It requires a fresh, nonempty result for every input annotator and the requested number of valid synthetic samples. An R failure, a missing table, or an incomplete generated sample fails the generator; old CSV files cannot satisfy this check. With `samovar` as the only generator, `exec` stops and does not mark `regenerate_tables` complete.
+
+Previously completed runs with missing tables must rerun regeneration after fixing/updating the R package; an old checkpoint does not validate their results. Use `samovar exec --output_dir RUN --redo --startpoint regenerate_tables --endpoint regenerate_tables`, then rerun the affected downstream stages. Fixes to clustering and sparse-data sampling belong to the `r-package` branch; the Python pipeline enforces completeness independently of the installed package version.
+
 ### Comparing several table generators
 
 Repeat `--table_reads_generator` to make several candidate sets. `shannon_ks` is the default table scorer:
@@ -99,7 +103,7 @@ samovar prepare --output_dir RUN \
   --table-score shannon_ks
 ```
 
-Candidates are kept under `.table_candidates/`. The winning tables and `table_selection.json` are written to `regenerated/.regenerated_abundance/`.
+Candidates are kept under `.table_candidates/`. The winning tables and `table_selection.json` are written to `regenerated/.regenerated_abundance/`. Failed generators emit a warning and are recorded under `generate_errors` in `table_selection.json`; their partial CSV files are not eligible for selection. When another generator succeeds, its complete result can still be used. If all generators fail, regeneration fails.
 
 Flags can target the generator group or one named generator:
 
