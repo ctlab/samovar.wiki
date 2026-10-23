@@ -141,7 +141,7 @@ samovar prepare --output_dir RUN \
   --flags sparsedossa2 "--workers 4 --cv-folds 5"
 ```
 
-Available preset generators include `sparsedossa2-stool`, `sparsedossa2-vaginal`, and `sparsedossa2-ibd`. Installation and import details are in [Custom-tools-import](Custom-tools-import).
+Available preset generators include `sparsedossa2-stool`, `sparsedossa2-vaginal`, and `sparsedossa2-ibd`. R and required binary R dependencies come from `environment.yml`; update older environments before installing the package (see [Installation](How-to-install#r-package-samovar)). Import details are in [Custom-tools-import](Custom-tools-import).
 
 ## Generating reads from tables
 

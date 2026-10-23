@@ -295,6 +295,18 @@ art_illumina -h    # after the env bin dir is on PATH, or call the absolute path
 ./install.sh R-package
 ```
 
+The conda environment in `environment.yml` includes R and the required binary dependencies of samovaR and SparseDOSSA2, including XML and MPFR support. `install.sh` installs the two packages from their upstream sources; suggested testing and vignette packages are not required. The annotation regenerator does not require the `tidyverse` metapackage.
+
+For an existing conda environment created before these dependencies were added:
+
+```bash
+conda activate samovar
+conda env update -f environment.yml
+./install.sh R-package SparseDOSSA2
+```
+
+`./install.sh full` runs these same R installation steps and stops if either package cannot be loaded. Re-running `./install.sh R-package` also refreshes the installed annotation-regeneration script. Outside conda, provide R and the packages' required dependencies yourself, including native development libraries when building those dependencies from source.
+
 **Config:** `"r_path"`, `"annotation_regenerate_r"` (script copied to `~/.config/samovar/annotation_regenerate.R`).
 
 ---
