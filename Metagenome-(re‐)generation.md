@@ -89,6 +89,8 @@ This uses CAMISIM's community-design logic to make tables. Read simulation still
 
 The optional `samovar` generator calls the separate **samovaR R package**. It requires a fresh, nonempty result for every input annotator and the requested number of valid synthetic samples. An R failure, a missing table, or an incomplete generated sample fails the generator; old CSV files cannot satisfy this check. With `samovar` as the only generator, `exec` stops and does not mark `regenerate_tables` complete.
 
+Use samovaR **1.0.1 or newer** for sparse Kaiju tables: 1.0.1 fixes clustering and sampling failures, including `subscript out of bounds`. Updating the Python package alone does not update samovaR. `./install.sh R-package` skips an already installed R package; to upgrade an older copy, remove that samovaR package from the R library used by SAMOVAR (keep its dependencies), then run `./install.sh R-package` again. Check `packageVersion("samovaR")` and `find.package("samovaR")` in the configured R environment.
+
 Previously completed runs with missing tables must rerun regeneration after fixing/updating the R package; an old checkpoint does not validate their results. Use `samovar exec --output_dir RUN --redo --startpoint regenerate_tables --endpoint regenerate_tables`, then rerun the affected downstream stages. Fixes to clustering and sparse-data sampling belong to the `r-package` branch; the Python pipeline enforces completeness independently of the installed package version.
 
 ### Comparing several table generators
