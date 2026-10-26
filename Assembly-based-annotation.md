@@ -15,7 +15,7 @@ Bin filenames are not stable across a new assembly. Two modes fix that (`samovar
 | Mode | What the feature is |
 |------|---------------------|
 | `homology` (default) | Tetranucleotide (k=4) profiles. A normal model treats each frequency as binomial noise, floored at about 20 kb. Clusters within that error share one id (`M0001`, …), saved in `MAG/catalog.tsv`. Regenerated bins reuse those ids. Column: `feat_*_MAG_ID`. |
-| `map-initial` | Regenerated reads are mapped onto the MAGs from the initial annotation. New bin ids are not kept. Column: `feat_*_MAP_MAG_ID`. |
+| `map-initial` | All initial samples build one frozen, GTDB-classified MAG reference per assembly annotator. Initial and regenerated reads map to it with minimap2. Both use `feat_*_MAG_ID`; regenerated samples do not assemble or extend the catalog. |
 
 ```bash
 samovar prepare --output_dir RUN --assembly-test "assembly ." --mag-mode homology
@@ -23,6 +23,22 @@ samovar prepare --output_dir RUN --assembly-test "assembly ." --mag-mode map-ini
 ```
 
 See `examples/mag_identity/`.
+
+## Frozen initial MAG mapping
+
+`--mag-mode map-initial` adds an initial-cohort dependency before read assignment. Initial samples are processed in sorted order through the existing assembler/binning/stable-ID contracts. The catalog is completed only after every initial sample has contributed. An empty assembly contributes no MAG; an unavailable or failed external tool is an error, rather than an identity fallback.
+
+The reference is stored under `MAG/<assembly-run-name>/`: `catalog.tsv`, `fastas/`, `contigs.tsv`, `taxonomy.tsv`, `markers.tsv`, and `mapping.manifest.json`. The manifest records schema version, initial sample names, and SHA-256 checksums. Mapping refuses incomplete or modified references. `samovar apply` copies and reuses the trained run's reference; `branch` preserves the MAG artifacts.
+
+GTDB-Tk classifies the stored initial MAGs once. Marker identification is requested even for genomes classified by ANI screening, and its intermediates are retained under `taxonomy.gtdbtk/`. `markers.tsv` joins GTDB marker HMM hits to GTDB-Tk's own Prodigal gene identifiers and coordinates (zero-based, half-open). An arbitrary predicted gene or generic Pfam hit does not count as GTDB marker evidence. The full GTDB lineage stays in `taxonomy.tsv`; `taxID` uses the same existing GTDB→NCBI conversion for initial and regenerated samples.
+
+Minimap2 maps short paired/single-end and ONT libraries using their existing presets, retaining secondary alignments. Candidates are compared by alignment score, matching bases, covered query bases, GTDB marker overlap, then MAPQ. Only the best alignment per mate/MAG contributes, preventing duplicated secondary or supplementary records from inflating evidence. Equally ranked different MAGs leave `MAG_ID` empty; their shared taxID is retained if identical, otherwise taxID is `0`. Absent matches and unclassified references yield `0` and an empty MAG feature. No MAG is assigned merely because a reference exists.
+
+The main output is always `seq, taxID, MAG_ID`, including genuine zero rows for unassigned input reads. Alongside each `.assembly.out`, `.candidates.sqlite` stores read/mate, MAG/contig, alignment coordinates/flags, metrics, marker support and selection; `.mapping.json` reports unmapped, multi-hit and unresolved counts/fractions. These candidates are all hits **reported by the aligner**, subject to its recorded settings and candidate limits, not every possible alignment. They are not additional ML columns. This store does not use embeddings or nearest-neighbour search.
+
+The shared sklearn preprocessing currently factorizes categorical values independently per dataframe. Different MAG subsets can therefore receive different numeric codes; this remaining ML issue is tracked separately from the mapping contract.
+
+Legacy `MAP_MAG_ID` annotations cannot be safely renamed: create a fresh run and regenerate initial annotation and dependent results. Existing `homology` runs keep their behavior. The standalone `mag_mapping` contract baseline uses real exact sequence matches (including reverse complements); `--aligner minimap2` selects the native mapper. Production `map-initial` always uses minimap2.
 
 The pipeline is:
 
