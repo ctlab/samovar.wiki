@@ -55,6 +55,10 @@ Install discovers compilers and tools on `PATH`, migrates any previous flat conf
 
 You can also edit the JSON by hand. Unknown extra keys are ignored; keep the nested shape below.
 
+### Separate hybrid libraries
+
+For external hybrid inputs, use a shared sample prefix: `s1_illumina_R1.fastq`, `s1_illumina_R2.fastq`, and `s1_ont.fastq` (compressed FASTQ is also supported). During `setup_reads`, SAMOVAR retains these libraries and creates `s1_full.fastq` containing all sequences for single-end classification. Downstream stages see one sample, `s1_full`; hybrid assembly receives the original short-read pair and ONT library. The same applies to other supported short-read technology suffixes and `nanosim3`. Multiple short-read or long-read libraries for the same prefix require explicit disambiguation and are rejected during `prepare`.
+
 ### Runtime selection and paths
 
 The public launcher and generated scripts select Python from `compilers.python` in the install config. An ambient `PYTHON_PATH` or a different `python` / `python3` first in `PATH` does not override it. Snakemake and external tools are resolved through the same main config (`tools.<name>.exec.path`, with `tool_envs` compatibility); classifier environments are not added to the shared pipeline `PATH`.
