@@ -47,7 +47,13 @@ When `--use-priors` has abundance information for at least two taxa, the linear 
 | Regenerated abundance | `regenerated/.regenerated_abundance/*.csv` | Ground-truth community counts used to simulate the reads. Custom methods may use these for priors or calibration. |
 | Initial annotations | `initial_annotations/*.annotation.csv` | Tables to which the trained model is applied. |
 
-Numeric features (including read `length`) are used directly. Categorical features such as assembly `MAG_ID` / `MAP_MAG_ID` are factorized. At prediction time, unanimous non-zero taxonomic votes override the fitted model.
+Numeric features (including read `length`) are used directly. Built-in reprofilers fit categorical dictionaries once on the regenerated training data and save a versioned schema in `trained_model.joblib` (`samovar_preprocessing_`). Prediction, CSV streaming, validation and permutation feature importance reuse that schema. A category keeps its code across samples, subsets, row order and chunks. CSV prediction reads categorical columns as strings, preserving values such as `"001"`.
+
+`read_type` and assembly `MAG_ID` are always categorical. Other auxiliary features keep the numeric/categorical type selected at training time. Missing and previously unseen categories use `-1`; prediction does not extend or renumber the dictionaries. Missing numeric features use `0`. At prediction time, unanimous non-zero taxonomic votes override the fitted model.
+
+Legacy models without a preprocessing schema remain usable when their only features are annotator taxids and `length`. Models with `read_type` or auxiliary features must be retrained from regenerated annotations. Even an all-numeric chunk cannot establish whether an old auxiliary feature was originally categorical, so these models fail explicitly rather than reconstructing a dictionary from prediction data. Unsupported saved schema versions also require retraining. Retrain at the `reprofile` checkpoint and recreate dependent predictions/reports. To preserve the original run, use `samovar branch --start-point reprofile RUN RUN-retrained`, then `prepare` and `exec` in that branch.
+
+For assembly mapping, categorical encoding preserves an existing MAG identity; it does not establish biological equivalence. In `map-initial`, all initial samples share one stable MAG catalog per assembly annotator, and regenerated reads map back to that frozen reference. See [Assembly-based-annotation](Assembly-based-annotation).
 
 If no usable training rows contain `true`, SAMOVAR can only pass through an existing truth column; it cannot learn a biological correction from unlabeled reads.
 

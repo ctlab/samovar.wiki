@@ -36,7 +36,7 @@ Minimap2 maps short paired/single-end and ONT libraries using their existing pre
 
 The main output is always `seq, taxID, MAG_ID`, including genuine zero rows for unassigned input reads. Alongside each `.assembly.out`, `.candidates.sqlite` stores read/mate, MAG/contig, alignment coordinates/flags, metrics, marker support and selection; `.mapping.json` reports unmapped, multi-hit and unresolved counts/fractions. These candidates are all hits **reported by the aligner**, subject to its recorded settings and candidate limits, not every possible alignment. They are not additional ML columns. This store does not use embeddings or nearest-neighbour search.
 
-The shared sklearn preprocessing currently factorizes categorical values independently per dataframe. Different MAG subsets can therefore receive different numeric codes; this remaining ML issue is tracked separately from the mapping contract.
+Built-in reprofilers save the `MAG_ID` category dictionary with the model and reuse it for prediction, including CSV chunks containing only a subset of MAGs. Missing or unseen MAGs receive code `-1`. Initial bins matching the same stable catalog entry share its ID regardless of local bin filename; regenerated reads reuse that frozen entry. Separate independently built catalogs do not establish a shared identity merely by using the same `M0001` label. See [Reprofiling](Reprofiling) for schema and legacy-model compatibility.
 
 Legacy `MAP_MAG_ID` annotations cannot be safely renamed: create a fresh run and regenerate initial annotation and dependent results. Existing `homology` runs keep their behavior. The standalone `mag_mapping` contract baseline uses real exact sequence matches (including reverse complements); `--aligner minimap2` selects the native mapper. Production `map-initial` always uses minimap2.
 
@@ -92,7 +92,7 @@ Each inner stage can be replaced with a tool imported through [Custom-tools-impo
 | `taxon_quantifier` | `-a` MAG abundance, `-x` taxonomy, `-o` | `taxid` + `N_*` abundance table. |
 | `read_assigner` | `-b` BAM, `-x` taxonomy, `-o` | Headered `seq`, `taxID`, `MAG_ID` table. |
 | `mag_homology` | `-c` MAG dir, optional `-r` catalog, `-o` | TSV `query`, `mag_id`, `reference`, `rms_z`, `match`. |
-| `mag_mapping` | `-i`/`-I`, `-r` initial MAG dir, optional `-x`, `-o` | Headered `seq`, `taxID`, `MAP_MAG_ID`. |
+| `mag_mapping` | `-i`/`-I`, `-r` initial MAG dir, optional `-x`, `-o` | Headered `seq`, `taxID`, `MAG_ID`. |
 
 ## Multi-binner runs
 
@@ -200,7 +200,7 @@ The built-in anvi'o adapter accepts assembler FASTA headers, including MEGAHIT d
 
 metaFlye uses `flye --meta --nano-raw` by default for noisy ONT reads, including NanoSim output. For high-quality ONT reads, register Flye with `--flags='--nano-hq'` (or `--flags='--nano-hq --read-error 0.03'` when appropriate) through `samovar tools import -n flye --type assembler --exec-path /path/to/flye`. An explicit `SAMOVAR_CONFIG` selects the install config for the generated pipeline and remains selected after sourcing its environment file. Imported flags are honored by the built-in adapter; Python callers can override the read mode through `extra`. Read files are passed immediately after the selected read-mode option, as required by Flye's native CLI.
 
-A successful assembler run without contigs produces an empty FASTA, as with MegaHIT. Flye also exits with code 1 when its fresh `flye.log` explicitly reports “No contigs were assembled”, “No disjointigs were assembled”, or “No reads above minimum length threshold”; these outcomes likewise produce an empty FASTA. An input with no reads meeting Flye's minimum length therefore yields an empty assembly instead of aborting the assembly annotator. Other failures still propagate. When assembly is empty, the composite annotator skips downstream stages and writes only the `seq`, `taxID`, and `MAG_ID` (or `MAP_MAG_ID`) header.
+A successful assembler run without contigs produces an empty FASTA, as with MegaHIT. Flye also exits with code 1 when its fresh `flye.log` explicitly reports “No contigs were assembled”, “No disjointigs were assembled”, or “No reads above minimum length threshold”; these outcomes likewise produce an empty FASTA. An input with no reads meeting Flye's minimum length therefore yields an empty assembly instead of aborting the assembly annotator. Other failures still propagate. When assembly is empty, the composite annotator skips downstream stages and writes only the `seq`, `taxID`, and `MAG_ID` header. Mapping against an empty frozen catalog emits every input read with `taxID=0` and an empty `MAG_ID`.
 
 CoverM and CheckM2 do not produce per-read taxIDs, and GTDB-Tk classifies MAGs rather than reads. The final two Python stages roll MAG counts up to taxa and assign reads through their primary MAG hit.
 
