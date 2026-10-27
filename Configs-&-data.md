@@ -33,7 +33,7 @@ This file stores information about the program’s installation:
 * paths to databases and genomes
 * program launch indices
 
-Important: The tool does not currently version its environment, so if you overwrite or delete anything, you may encounter difficulties reproducing the results. This is especially important for raw genome data. To avoid having to download them constantly, by default, at the end of the `samovar exec` pipeline, when the `samovar generate --reindex_genomes` flag is used, they are overwritten to the directory specified during installation via `install.sh` (by default, `path/to/samovar/genomes`).
+Important: The tool does not currently version its environment, so if you overwrite or delete anything, you may encounter difficulties reproducing the results. Genome downloads and preparation share `genomes.samovar_database` from this config. On a first install that directory is `<config dir>/genomes`. See [Samovar-database](Samovar-database).
 
 
 ### How to obtain / refresh it

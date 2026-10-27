@@ -8,7 +8,7 @@ The assembly pipeline is exposed as a normal annotator. It reads FASTQ with `-i`
 | `taxID` | NCBI taxid assigned through the selected MAG. |
 | `MAG_ID` | MAG assigned to the read. |
 
-The combiner stores taxonomy as `taxID_<tool>_<n>` and MAG identity as `feat_<tool>_<n>_MAG_ID`. Annotation scoring uses the taxonomic column. Reprofilers factorize `MAG_ID` and can use it as a feature. Empty MAG directories are skipped.
+The combiner stores taxonomy as `taxID_<tool>_<n>` and MAG identity as `feat_<tool>_<n>_MAG_ID`. Annotation scoring uses the taxonomic column. Reprofilers factorize `MAG_ID` and can use it as a feature. `--keep-candidate-vector` adds `MAG_vector`, the share of alignment score across classified MAG candidates; combine keeps it as `feat_<tool>_<n>_MAG_vector`. MultiQC bars for Raw, Regenerated, and Reprofiled show mapping-loss percents (unmapped, multi-hit, unresolved, unclassified) and the percent of reads in each `MAG_ID`. Tables larger than a few megabytes are subsampled. Empty MAG directories are skipped.
 
 Bin filenames are not stable across a new assembly. Two modes fix that (`samovar prepare --mag-mode`):
 

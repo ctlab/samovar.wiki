@@ -2,7 +2,9 @@
 
 The SAMOVAR database is the install-level processed genome library plus its catalog in the [Configs-&-data](Configs-&-data) main configuration. Annotator indexes such as Kaiju and Kraken2 live under `databases` and are separate from this library.
 
-After `./install.sh`, the default location is `{repo}/genomes`. Set `SAMOVAR_DATABASE` to keep it elsewhere:
+`./install.sh` writes `genomes.samovar_database` into the shared install config (`build/config_path`; by default `~/.config/samovar/config.json`). On a first install the directory is `<config dir>/genomes`, next to that config. `./install.sh ask` prompts for another path; Enter keeps the current one. `./install.sh full`, `samovar update`, and `samovar update --auto` keep the path already stored. `SAMOVAR_DATABASE` overrides it for that install only.
+
+`samovar generate` (default `--reindex 1`), `samovar genome download`, and genome fetch during regeneration all read this config path. New genomes are indexed under `processed/`; the NCBI gzip is cached in `raw/`. `SAMOVAR_GENOMES` and `SAMOVAR_PROCESSED_GENOMES` move only those caches. `--reindex 0` leaves a one-shot copy in the run folder and does not index it.
 
 ```bash
 SAMOVAR_DATABASE=/path/to/samovar/genomes ./install.sh
@@ -57,7 +59,7 @@ An existing file is hardlinked or copied into the run directory. Already indexed
 | `samovar generate --reindex` | New files | Catalog behaviour |
 |---|---|---|
 | `0` | `$out/.genomes/processed/` | No new catalog entry; incomplete existing entries may be repaired. |
-| `1` | Shared `processed/`, also staged under `$out/.genomes/` | Catalog is updated. |
+| `1` (default) | Shared `processed/`, also staged under `$out/.genomes/` | Catalog is updated. |
 | `2` | `$out/.genomes/processed/` | Catalog is updated in place. |
 
 ## Taxonomy lookup and incomplete cache entries
