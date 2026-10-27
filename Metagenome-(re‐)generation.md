@@ -184,6 +184,14 @@ samovar prepare --output_dir RUN \
   --kraken2-test "kraken2 phage_test"
 ```
 
+### Interrupted and concurrent downloads
+
+Genome fetches are serialized per identifier in the shared processed cache. Downloads, FASTA processing, compression and catalog staging publish a closed temporary file with an atomic rename; other processes never consume a partially written final file. File locks remain reusable synchronization files, not completion checkpoints.
+
+An interrupted write leaves only a hidden `.pending` staging file. The next attempt warns and starts that transfer/write again; successful publication removes staging without retaining a per-genome completion checkpoint. Downloads check Content-Length when provided and read gzip through EOF/CRC before publication. Cached FASTA lookup, including `genomes.data`, rejects empty, malformed or damaged gzip files with a warning and allows another local source or a fresh download. A failed replacement does not publish a partial result.
+
+Validation results are cached in memory by path, inode, size and nanosecond modification/change times. Unchanged files are not scanned repeatedly within a process; the first validation still reads the file. Historical plain FASTA truncated at a valid sequence boundary cannot be distinguished from an intentionally shorter genome without external length/checksum metadata. New atomic publication prevents this interruption case.
+
 ## Generate versus regenerate
 
 Use `samovar generate` to create initial reads from a genome directory or `--accessions`. Its output goes to `initial/`.
