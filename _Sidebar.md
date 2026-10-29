@@ -22,5 +22,6 @@
 * [Abundance table generation with R](Manual:-abundance-table-generation-with-R)
 
 **Code**
+* [Testing](Testing)
 * [examples/README.md](https://github.com/ctlab/samovar/blob/main/examples/README.md)
 * [ctlab/samovar](https://github.com/ctlab/samovar)
