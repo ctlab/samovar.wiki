@@ -170,6 +170,11 @@ Built-in scorers are:
 
 The scoring stage writes winner tables, plots, and `table_selection.json`. Additional implementations use `--type table-scoring`.
 
+SparseDOSSA2 CV needs at least four taxa each observed in at least two samples, and at least four nonempty samples after that filtering. This is a minimum applicability check for its three-parameter density and training folds, not a guarantee that EM will converge. Tiny classified-only tables (including toy communities after removing taxid 0) can be unsuitable even when every generated sample is nonempty. SAMOVAR does not add unclassified taxa or artificial counts to make CV run.
+
+When any candidate for an annotator is outside these limits, SAMOVAR warns and compares **all candidates for that annotator with `shannon_ks`**. SparseDOSSA2-generated candidates remain eligible. It never compares Shannon scores with CV likelihoods within the same ranking. `table_selection.json` records `requested_scorer`, the effective `scorer`, and per-annotator `fallback_reason`; the original CV candidates and grid remain under `by_annotator.<name>.sparsedossa2_cv`. MultiQC rows also include the fallback reason. Suitable tables continue to use CV; unexpected R errors remain failed fits with their error messages.
+
+
 ## Generated sample scoring
 
 `--sample-score` scores individual generated samples. These scores are consumed by `--sample-filter`, if filtering is enabled. This happens once on the full candidate set and again after table-method selection, which is why the pipeline has full and final sample-QC checkpoints.
