@@ -24,6 +24,8 @@ SAMOVAR has various configuration files.
 
 The main configuration file specifies the paths to programs and data. This information is then reused during the `samovar prepare` process, so you don't have to set up the correct environment or upload new data every time.
 
+Run visualization settings use a `viz` mapping in the prepare YAML, or `--viz-full`, `--viz-opal`, `--viz-metrics-sample` and `--viz-metrics`. Prepare writes the resolved settings into `.log/configs/config_scoring.yaml` and the Hydra snapshot. See [Pipeline visualization modes](How-we-score#pipeline-visualization-modes) for defaults, metric selection and sampling.
+
 ## Main config
 
 This file stores information about the program’s installation:

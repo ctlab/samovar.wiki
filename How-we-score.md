@@ -19,15 +19,47 @@ Spearman heatmaps (`spearman_correlation*`) compare tax columns, the top feature
 
 By default, plots remap taxids to genus with `--rank genus`. Use `--rank none` to compare exact taxids. This remapping affects plots and scores, not the combined CSV files. Predictions outside the true taxon set are collapsed to `other`, except for the purity calculation described below. Unclassified values, `0`, and `other` are never treated as true source taxa.
 
+### Pipeline visualization modes
+
+`samovar prepare` records visualization settings in `.log/configs/config_scoring.yaml`. All three visualization checkpoints (`viz_initial`, `viz_regenerated`, `viz_reprofiled`) consume the same settings, and `samovar apply` inherits them. The resolved `viz` mapping is also recorded in the Hydra snapshot.
+
+```yaml
+viz:
+  full: false
+  opal: false
+  metrics_sample: 0
+  metrics: null
+```
+
+| Setting | Prepare flag | Meaning |
+|---|---|---|
+| `full` | `--viz-full` / `--no-viz-full` | Add F1 heatmaps, R² and correlation plots; default is scores only. Initial annotations skip correlations. |
+| `opal` | `--viz-opal` / `--no-viz-opal` | Compute OPAL-style profile and confusion-rate columns and write OPAL plots; also permit the optional external OPAL report. Independent of `full`. |
+| `metrics_sample` | `--viz-metrics-sample N` | Seeded subset for score metrics. `0` scores every row. `n_sampled` records the number used. |
+| `metrics` | `--viz-metrics accuracy,f1_macro` | Limit score columns. Repeat the flag or use a YAML list; `all`/null keeps the available metric set, `none` keeps counts only. |
+
+CLI values override YAML, including explicit `--no-viz-opal`, `--no-viz-full` and `--viz-metrics-sample 0`. Unknown settings/metric names and negative sample sizes are rejected. Regenerate prepared scripts with `prepare` to use these settings; completed checkpoints retain the normal resume/redo behavior.
+
+```bash
+samovar prepare --input_dir reads --output_dir RUN \
+  --viz-full --viz-opal --viz-metrics-sample 50000
+```
+
+Disabled score columns remain **NaN**, not zero. With OPAL off, this includes completeness, OPAL purity/F1, Jaccard, L1, Bray–Curtis, TP/FP/FN counts and TPR/TNR/FPR/FNR. An explicit metric list also leaves excluded columns NaN. `n_reads`, `n_taxa` and `n_sampled` remain available. Missing usable ground truth leaves quality metrics NaN in every mode.
+
+Sampling changes the score table, not training data, combined annotation CSVs or the data used for the detailed full-mode diagnostic plots. It uses the pipeline `seed`; standalone `workflow/compare_annotations.py` accepts `--seed`. The pipeline core count is passed to native Spearman; standalone visualization accepts `--threads`/`--cores`. Scalar metrics use vectorized counts.
+
+The defaults keep exact core scores over all reads while avoiding extra plots and OPAL work. A 50k subset can be useful for exploration, but can miss rare taxa and change macro metrics, so it is not the default. Full-mode plots and feature-importance reports have their own cost; `--viz-full` does not disable or enable the independently configured ML/feature-importance stage.
+
 ### Output files
 
 | File | Contents |
 |---|---|
 | `scores.png` | Per-read bars for accuracy, macro precision/recall/F1, current F1 and R², TN and FN rates, accuracy purity, and F1 purity. |
-| `opal_scores.png` | Profile bars for completeness, OPAL purity and F1, Jaccard, L1, and Bray-Curtis. |
+| `opal_scores.png` (OPAL enabled) | Profile bars for completeness, OPAL purity and F1, Jaccard, L1, and Bray-Curtis. |
 | `quality_scores.csv` | One row per annotator, including micro and weighted F1, TPR/FPR, and OPAL TP/FP/FN counts. |
-| `F1_<annotator>.png` | Confusion heatmap with current and sklearn-derived metrics. |
-| `R2_<annotator>.png` | Predicted versus true abundance with current R². |
+| `F1_<annotator>.png` (full mode) | Confusion heatmap with current and sklearn-derived metrics. |
+| `R2_<annotator>.png` (full mode) | Predicted versus true abundance with current R². |
 | `opal/` | Optional CAMI profiles and HTML when `opal.py` is available. |
 
 ### Current F1
@@ -100,7 +132,7 @@ If every read were called A, accuracy would be 0.5, accuracy purity would be 1, 
 
 ## OPAL-style profile scores
 
-[OPAL](https://github.com/CAMI-challenge/OPAL) scores taxonomic profiles rather than individual read labels. SAMOVAR always calculates the main OPAL-style values in Python.
+[OPAL](https://github.com/CAMI-challenge/OPAL) scores taxonomic profiles rather than individual read labels. With `viz.opal: true`, SAMOVAR calculates the main OPAL-style values in Python independently of the external OPAL CLI.
 
 The OPAL CLI is optional:
 
@@ -110,7 +142,7 @@ The OPAL CLI is optional:
 SAMOVAR_INSTALL_OPAL=1 ./install.sh
 ```
 
-When `opal.py` is on `PATH`, visualization also writes CAMI `.profile` files and OPAL HTML under `<plots>/opal/`. Disable the external CLI with `SAMOVAR_OPAL=0`.
+When OPAL is enabled with `--viz-opal` and the optional executable is configured/available, visualization also writes CAMI `.profile` files and OPAL HTML under `<plots>/opal/`. `SAMOVAR_OPAL=0` disables this external CLI only; built-in OPAL-style numeric metrics remain enabled by `--viz-opal`. With `viz.opal: false`, the external program is not invoked.
 
 Presence in these metrics refers to taxa, not reads. Unclassified labels are ignored. L1 and Bray-Curtis use relative abundances over classified reads.
 
