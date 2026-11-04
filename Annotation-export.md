@@ -11,6 +11,8 @@ exports/
 
 The internal tables in `initial_abundance/` are not corrected. They remain the raw abundance input used by regeneration.
 
+Each checkpoint exports its own result: `combine_initial` writes `exports/initial`, `combine_regenerated` writes `exports/regenerated`, and `reprofile` writes `exports/reprofiled`. Regenerated combination does not reread or overwrite the initial export. The corrector uses the reference available when that export runs; if regenerated truth is not available yet, initial counts remain uncorrected. Creating regenerated annotations later does not retroactively refresh the initial export. To refresh the initial profile with regenerated truth, invoke the export corrector explicitly with that reference. Existing prepared scripts must be prepared again to pick up this scheduling change.
+
 ## Correction methods
 
 | `--export` value | Behaviour |
