@@ -271,7 +271,7 @@ def generate(spec: dict, metadata: Optional[pd.DataFrame], config: dict) -> List
 
 Alternatively `class ReadsGenerator` with `generate(self, spec, metadata, config)` or `run(...)`. Use `if __name__ == "__main__"` so import does not run the CLI.
 
-If the name is not in the install config (`tools.NAME` with group `reads_generator` or `metagenome_generator`), generate and prepare **error**. Import first.
+If the name is not in the install config (`tools.NAME` with group `reads_generator` or `metagenome_generator`), interactive generate and prepare offer an import path. Without a successful import, validation still fails. Unknown custom names do not get an automatic package installer.
 
 ISS/ART/wgsim/NanoSim **native** CLIs stay unchanged when you only import them for PATH / conda prefix. Their SAMOVAR wrappers still tag `taxid:` / `read_type:` and extra filename ids as above.
 
@@ -376,7 +376,7 @@ regeneration_mode: myboil   # or table_reads_generator: myboil
 samples_metadata: /path/to/samples.csv   # optional
 ```
 
-If `myboil` is not in the install config (`tools.myboil` with group `table_reads_generator`), prepare and regenerate **error**. Import first.
+If `myboil` is not in the install config (`tools.myboil` with group `table_reads_generator`), interactive prepare offers an import path. Without a successful import, prepare/regenerate validation still fails.
 
 **Several generators, pick the best.** Repeat `--table_reads_generator` (or pass a YAML list). Exec regenerates each candidate, scores it, and keeps the winner for ISS.
 

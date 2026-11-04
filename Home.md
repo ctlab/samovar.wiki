@@ -66,7 +66,7 @@ Short list of what changed on `0.12` and the `0.12+` branch. Details stay on the
 |-------|----------|
 | Install ask | `./install.sh ask` prompts for Kraken2 and Kaiju. `./install.sh full ask` prompts for every supported program (`conda ENV EXEC`, `base EXEC`, or `no`). A previous config is the default. `full ask` then launches the binary unless `--no-check`. Ends with an optional smoketest. |
 | Update | `samovar update` pulls the installed checkout and runs `./install.sh full ask`. `samovar update --auto` refreshes tools already in the config and does not ask. |
-| Prepare import | `samovar prepare` offers the same import dialogue for programs and databases it names. `--autoimport 1` records what it can resolve; `--autoimport 0` imports nothing. |
+| Prepare / generate import | Both commands offer import or supported installation for selected tools. `--autoimport 1` records available tools and asks about unresolved ones in a terminal; `--autoimport 0` imports or installs nothing. |
 | MAG id | Bin filenames are not ids. Homology (`--mag-mode homology`, default) assigns `M0001`, … from a k=4 profile and reuses them after reassembly. `map-initial` maps reads onto the initial MAGs (`MAP_MAG_ID`). |
 | Other features | Read `length` is a combined-table feature. Spearman heatmaps use 10 000 reads per sample in C++ (`--spearman-full` keeps the old full table). `--gpu` trains RandomForest / logistic regression with cuML. Illumina single-end reads are accepted (Centrifuge included). Metax and metaFlye are importable annotator / assembler slots. Empty MAG sets are skipped instead of failing the annotator. |
 

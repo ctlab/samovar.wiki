@@ -61,7 +61,11 @@ samovar tools --status
 
 At the end, ask mode can run [examples/smoketest](https://github.com/ctlab/samovar/blob/main/examples/smoketest/pipeline.sh) and asks how many threads to use (default: three quarters of the CPUs).
 
-`samovar prepare` uses the same dialogue for tools and databases named on the command line. `--autoimport 1` records resolvable paths without a prompt; `--autoimport 0` imports nothing.
+`samovar prepare` and `samovar generate` use this dialogue during configuration checks. It covers selected programs, generator dependencies and, for prepare, tools selected in YAML or inherited from generate. Existing valid config entries are reused; a missing file at a recorded path is offered again.
+
+Supply an existing executable path (including spaces), a `conda ENV EXEC` / `base EXEC` answer, or `no`. After `no`, a program with a supported installer offers installation. Consent invokes the existing `install.sh` optional action or the registry’s conda action, then checks the result and registers it through the same import API as `samovar tools import`. A failed installation, missing executable or failed launch offers retry or decline. Unknown custom programs and import-only rows ask for a path but have no invented package installer. CAMISIM checkouts are validated by their pipeline entry point.
+
+Both commands accept `--autoimport 1` to record unambiguous available paths without a prompt and ask about unresolved tools in a terminal. `--autoimport 0` imports or installs nothing. Noninteractive commands never request installation consent or install automatically; unresolved tools retain the normal validation/runtime errors. No database is downloaded merely because a tool was installed.
 
 ### Update an existing checkout
 
