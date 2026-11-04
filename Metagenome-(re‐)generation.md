@@ -153,6 +153,12 @@ samovar prepare --output_dir RUN \
 
 Available preset generators include `sparsedossa2-stool`, `sparsedossa2-vaginal`, and `sparsedossa2-ibd`. R and required binary R dependencies come from `environment.yml`; update older environments before installing the package (see [Installation](How-to-install#r-package-samovar)). Import details are in [Custom-tools-import](Custom-tools-import).
 
+`sparsedossa2-fit` requires at least four taxa each observed in at least two input samples, and at least two nonempty samples after that filtering. The fit estimates a three-parameter density; a smaller table is reported as `unsupported` before EM instead of attempting a numerically fragile fit. This minimum does not guarantee convergence on every larger dataset. The `sparsedossa2-stool`, `-vaginal` and `-ibd` preset generators remain available for small input communities; the separate CV scorer needs at least four nonempty samples.
+
+With multiple generators, an unsupported fit candidate is excluded and its annotator/reason is saved in `table_selection.json` under `unsupported`, separately from technical `generate_errors` / `failed`. The MultiQC table description shows this reason. The fit candidate produces all its annotator tables as one operation: an unsupported annotator excludes that candidate for the run. If it is the only requested generator, regeneration fails clearly without writing a substitute table. Numerical failures on otherwise supported data, missing R dependencies and damaged output remain errors, not `unsupported`. Resume/scoring does not reuse stale CSVs from an excluded candidate.
+
+Update an installed copy of the R driver with `./install.sh SparseDOSSA2` before rerunning affected `regenerate_tables` and `score_regenerated_tables` checkpoints. Old completed selections are not relabeled automatically.
+
 ## Generating reads from tables
 
 The table path has two implementations:
