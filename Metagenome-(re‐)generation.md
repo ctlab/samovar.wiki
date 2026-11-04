@@ -7,6 +7,10 @@ SAMOVAR uses the word "regenerate" for two connected operations:
 
 `samovar generate` is different: it creates the initial community from genome input. The `regenerate_reads` checkpoint inside `samovar exec` creates a second community from annotation-derived abundance tables.
 
+## ISS CPU allocation
+
+Use `samovar generate --cores N` (or `--threads N`) for initial generation and `samovar prepare --cores N` for regenerated reads. Both Snakemake generation rules reserve these threads and pass the actual scheduler allocation to ISS as `--cpus`; a lower Snakemake core limit also lowers the ISS worker count. Very small read budgets can use fewer workers to avoid the ISS chunk/stitch failure. Samples are processed by the existing pooled generation path; CPU allocation does not promise linear speedup.
+
 ## Main directories
 
 | Path | Contents |
