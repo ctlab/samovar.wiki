@@ -67,6 +67,40 @@ Supply an existing executable path (including spaces), a `conda ENV EXEC` / `bas
 
 Both commands accept `--autoimport 1` to record unambiguous available paths without a prompt and ask about unresolved tools in a terminal. `--autoimport 0` imports or installs nothing. Noninteractive commands never request installation consent or install automatically; unresolved tools retain the normal validation/runtime errors. No database is downloaded merely because a tool was installed.
 
+### Portable IDE skills (0.13+ development branch)
+
+The new analysis-skill bundle is maintained in `Agents/`, separately from the
+checkout's local `.agents/` maintenance skills. From the project where you want
+SAMOVAR guidance, run:
+
+```bash
+bash /path/to/samovar/skills_install.sh --ide auto
+```
+
+If the terminal does not identify its active agent, choose `--ide codex`,
+`--ide cursor`, or `--ide claude`; `--project /path/to/analysis` overrides the
+current destination. `--ide generic` creates a portable bundle for another IDE
+that can read `SKILL.md`; configure discovery using that IDE's documentation.
+Python 3.10+ and Bash suffice; the script does not install bioinformatics tools.
+
+`install.sh full` attempts the harness install only in a detected IDE session
+and skips CI. `install.sh ask` (also `full ask`) offers a target in a terminal;
+noninteractive ask skips it. The target defaults to the directory from which
+`install.sh` was called, even when the script itself is elsewhere. Override it
+with `SAMOVAR_HARNESS_PROJECT`, select the IDE with `SAMOVAR_IDE`, or opt out with
+`SAMOVAR_INSTALL_HARNESS=0`. Plain and tool-only installs do not install skills.
+
+Rules are bundled inside each installed skill and apply only to the relevant
+SAMOVAR task. No unconditional global agent policy or lifecycle hooks are
+installed. Reinstallation updates unchanged managed copies; user edits and
+same-name foreign skills stop the harness update with an error. Other skills
+and IDE settings are preserved.
+
+This initial bundle has a basic `samovar` CLI entry skill. Dedicated stage
+skills and their real agent-run checks remain work in the Skills epic; installer
+tests do not establish scientific pipeline correctness. For the publishing
+boundary and validation status, see `Agents/README.md` in the `0.13+` checkout.
+
 ### Update an existing checkout
 
 ```bash
