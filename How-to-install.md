@@ -113,11 +113,18 @@ Installer tests remain separate evidence. See `Agents/README.md` and
 
 Known runtime limitations are disclosed in the skills: ISS abundance columns
 outside the expected `N_1` through `N_<n_samples>` can disagree with generated
-Snakemake targets (#886). Do not silently rename samples. Also, initial setup
-can symlink supplied reads and `sort_reads` rewrites FASTQ in place through those
-links (#887). Warn and arrange an owned working copy when source preservation is
-required. A first sorting stage may change FASTQ byte order; this must be
-separated from rerunning a completed generation or annotation stage.
+Snakemake targets (#886). Do not silently rename samples.
+
+Since SAMOVAR **0.13.2**, `sort_reads` publishes a closed sorted FASTQ atomically
+inside the run, replacing its symlink or hardlink directory entry without
+rewriting the external source (#887 fixed). This covers paired/single-end and
+plain/gzip reads, including read-only source files and shared inputs. Staging
+uses the run directory's `.tmp` and is cleaned after success or failure; writable
+space is required inside the run. Validation errors leave the previous files
+intact. Publication is per file, not a transaction spanning both mates.
+Older installations can write through input symlinks: arrange an owned working
+copy there if originals must remain unchanged. First sorting changes the owned
+run files' order/mtime; completed checkpoint resume skips that stage.
 
 ### Update an existing checkout
 
