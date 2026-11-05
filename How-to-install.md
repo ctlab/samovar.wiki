@@ -96,10 +96,28 @@ installed. Reinstallation updates unchanged managed copies; user edits and
 same-name foreign skills stop the harness update with an error. Other skills
 and IDE settings are preserved.
 
-This initial bundle has a basic `samovar` CLI entry skill. Dedicated stage
-skills and their real agent-run checks remain work in the Skills epic; installer
-tests do not establish scientific pipeline correctness. For the publishing
-boundary and validation status, see `Agents/README.md` in the `0.13+` checkout.
+The bundle includes `samovar` plus `samovar-generate`, `samovar-build-database`,
+`samovar-prepare` and `samovar-exec`. The umbrella audits inputs/intent and routes
+through those procedures; they use the installation's actual CLI/help and main
+tool config. No IDE-specific subagent API is required. Each skill bundles its
+conditional rules and has clear, ambiguous and reuse/resume scenarios with
+validation records. The mandatory packaging test rejects a listed skill without
+scenario/evidence files; reviewers must still inspect the actual evidence.
+
+The supported tiny-fixture validation covers two native pipelines through
+reprofiling (generated inputs and supplied reads), real Kraken2 building, Kaiju
+annotation, ISS reads, model outputs and a completed checkpoint resume. This is
+manual agent-driven validation, not proof for every model, simulator or IDE UI.
+Installer tests remain separate evidence. See `Agents/README.md` and
+`Agents/skill-and-hook-testing/` in the `0.13+` checkout for scope and limitations.
+
+Known runtime limitations are disclosed in the skills: ISS abundance columns
+outside the expected `N_1` through `N_<n_samples>` can disagree with generated
+Snakemake targets (#886). Do not silently rename samples. Also, initial setup
+can symlink supplied reads and `sort_reads` rewrites FASTQ in place through those
+links (#887). Warn and arrange an owned working copy when source preservation is
+required. A first sorting stage may change FASTQ byte order; this must be
+separated from rerunning a completed generation or annotation stage.
 
 ### Update an existing checkout
 
