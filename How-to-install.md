@@ -105,12 +105,38 @@ records are kept locally or as CI artifacts, not committed to Git or shipped
 with the skills. A fresh checkout and its tests do not require those local files;
 report the actual validation evidence for review.
 
-The supported tiny-fixture validation covers two native pipelines through
-reprofiling (generated inputs and supplied reads), real Kraken2 building, Kaiju
-annotation, ISS reads, model outputs and a completed checkpoint resume. This is
-manual agent-driven validation, not proof for every model, simulator or IDE UI.
-Installer tests remain separate evidence. See `Agents/README.md` for scope and
-limitations. `Agents/skill-and-hook-testing/` is Git-ignored local working data.
+For a human-only phage example in the source checkout, open
+`example/agentic-phage/agents.md` as context (or work in that directory), then
+invoke `/samovar`. The profile supplies accessions, reference memberships,
+resources, explicit `random_forest` and mass-preserving regeneration; installed
+defaults are approved for remaining settings. The agent derives commands from
+the installed stage skills and actual CLI, without copying `pipeline.sh`.
+Bundled skills and rules are English. Reuse the existing SAMOVAR stage skills,
+registered tools, public bins and applicable installed hooks rather than writing
+a private runner or replacement pipeline. No lifecycle hook is enabled by this
+bundle. Keep discovery/help commands in an owned run working directory: even
+`samovar multiqc --help` can stage files there.
+
+`N_reads` alone is not a hard cap with `rescale_abundance=false`: pooled tables
+retain their mass. Current `concat_weighted` also ignores
+`rescale_abundance=true`, so do not promise fixed depth with that combination.
+Other methods may support rescaling through prepare's public `--input_config`
+YAML; verify their actual regenerated FASTQs. Default generation can distribute
+the supplied genome pool across samples; it does not promise every taxon in
+every sample.
+
+Validation includes independent subagents receiving human Toy/phage requests
+and an installed bundle without the existing example scripts. Toy and both
+phage-community smoke runs completed real ISS generation, Kraken2/Kaiju
+annotation, model training, scoring and MultiQC; ordinary resume preserved
+biological/model outputs. Missing phage references were built through SAMOVAR.
+The trial exposed unsupported exact regeneration depth with concat_weighted,
+which is now disclosed rather than counted as a scientific pass. A stopped
+profile trial also caught ambiguous wording about an ensemble; the profile now
+names random_forest explicitly. These are real agent-driven CLI checks, not
+proof for every model, simulator or native IDE UI. Installer tests remain
+separate evidence. See `Agents/README.md` for scope and limitations.
+`Agents/skill-and-hook-testing/` is Git-ignored local working data.
 
 Known runtime limitations are disclosed in the skills: ISS abundance columns
 outside the expected `N_1` through `N_<n_samples>` can disagree with generated
