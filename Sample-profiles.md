@@ -85,7 +85,23 @@ The existing table and read generation stages consume compiled read counts. At t
 
 `profile_ratio` uses the existing `export(annotation, dest, config)` interface. On regenerated samples it estimates, for each tool and taxon, sum(true fraction) / sum(predicted fraction). It applies the saved independent factors to initial profiles, preserves observed assigned mass, and saves `reprofiled_profiles/profile_ratio.json`. Confirmed false positives receive zero; unseen taxa retain factor one; a missing predicted taxon is not invented. Model application checks profile/database/units semantics. Initial truth is used only for independent evaluation. `profile_corrector: none` copies original profiles.
 
-This version has no joint learned multi-profiler model or reverse binning. These remain separate follow-ups, including Sylph and Kraken/Bracken reverse binning.
+### Joint correction (0.14.2)
+
+Set `profile_corrector: profile_joint` in prepare YAML to combine at least two independent profiles through the same `export(annotation, dest, config)` interface. The default remains `profile_ratio`. This is a linear baseline: for each taxon, nonnegative least squares jointly fits weights across profilers against regenerated quantitative GT. There is no intercept or per-read classifier, and a taxon absent from all input profiles cannot be invented. At least two regenerated samples are required; a held-out benchmark is needed to assess generalization. Correlated/identical profilers can have nonunique weights; these coefficients are not confidence estimates.
+
+```yaml
+profile_corrector: profile_joint
+```
+
+It writes one `profile_joint` table into `reprofiled_profiles/`, with source-profile metadata, plus `profile_joint.json`. The versioned JSON records the profiler identities and database paths, taxonomy/rank/abundance semantics, ordered `(profiler, taxon)` features, nonnegative coefficients, regenerated training sample IDs, taxa with truth but no training prediction, and application policies. The input may also carry per-read annotation; only the explicitly typed independent profiles enter this model.
+
+- All sources must use compatible taxonomy, rank, abundance basis and normalization. Counts, fractions and percentages use the common fraction helper. Existing GT/reference-length conversions are reused before fitting.
+- Input profiles must share sample identities; training GT must match those samples. Train and prediction sample IDs may differ. Row, profiler and sample-column ordering cannot change feature meaning.
+- Missing taxon rows mean zero. Taxa with no training signal use the mean observed fraction across profilers before final normalization. Confirmed false positives get zero weights. When corrected mass is nonzero, the result retains the mean observed assigned mass across sources, preserving unknown mass in all-normalized inputs. Empty or entirely rejected predictions stay empty.
+- Missing/extra profiler identities or changed database paths, taxonomy, abundance basis or incompatible rank/normalization fail explicitly and require retraining. Equivalent fraction/percent/count units are accepted. `profile_ratio` models and unknown joint-model versions/schemas/policies cannot be loaded as joint models.
+- Fitting uses only regenerated `reference_truth`; initial `profile_truth` affects the independent benchmark, never training. Saved application needs only the initial typed profiles and `config["profile_model"]`, without regenerated GT or refitting. Normal pipeline resume skips completed correction checkpoints and preserves the model.
+
+Reverse binning and new profiler integrations remain separate follow-ups, including Sylph and Kraken/Bracken reverse binning.
 
 ## Benchmark and resume
 
