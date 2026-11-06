@@ -100,16 +100,17 @@ The bundle includes `samovar` plus `samovar-generate`, `samovar-build-database`,
 `samovar-prepare` and `samovar-exec`. The umbrella audits inputs/intent and routes
 through those procedures; they use the installation's actual CLI/help and main
 tool config. No IDE-specific subagent API is required. Each skill bundles its
-conditional rules and has clear, ambiguous and reuse/resume scenarios with
-validation records. The mandatory packaging test rejects a listed skill without
-scenario/evidence files; reviewers must still inspect the actual evidence.
+conditional rules. Clear, ambiguous and reuse/resume scenarios and validation
+records are kept locally or as CI artifacts, not committed to Git or shipped
+with the skills. A fresh checkout and its tests do not require those local files;
+report the actual validation evidence for review.
 
 The supported tiny-fixture validation covers two native pipelines through
 reprofiling (generated inputs and supplied reads), real Kraken2 building, Kaiju
 annotation, ISS reads, model outputs and a completed checkpoint resume. This is
 manual agent-driven validation, not proof for every model, simulator or IDE UI.
-Installer tests remain separate evidence. See `Agents/README.md` and
-`Agents/skill-and-hook-testing/` in the `0.13+` checkout for scope and limitations.
+Installer tests remain separate evidence. See `Agents/README.md` for scope and
+limitations. `Agents/skill-and-hook-testing/` is Git-ignored local working data.
 
 Known runtime limitations are disclosed in the skills: ISS abundance columns
 outside the expected `N_1` through `N_<n_samples>` can disagree with generated
