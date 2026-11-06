@@ -110,3 +110,7 @@ See [Custom-tools-import](Custom-tools-import) for database imports and [Configs
 | Two assemblies have one taxid | Both accession files remain on disk, but the catalog has one row per taxid, so the last indexed assembly wins. |
 | The accession is already catalogued | Download is skipped and the indexed path is reused. |
 | `--reindex 0` follows an earlier `--reindex 1` | Existing indexes are left alone; only missing accessions are downloaded into the run's `.genomes/` directory. |
+
+## MetaPhlAn marker indexes
+
+`samovar build --type metaphlan` builds a small or full local marker index from `marker_fasta` and its matching trusted native `marker_metadata` (`.pkl`). It validates the pair and builds `.bt2l` through configured Bowtie2, with source checksums. Use this route for test DBs too; arbitrary whole-genome FASTA cannot replace marker metadata. See [Sample profiles](Sample-profiles).

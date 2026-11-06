@@ -25,3 +25,5 @@
 * [Testing](Testing)
 * [examples/README.md](https://github.com/ctlab/samovar/blob/main/examples/README.md)
 * [ctlab/samovar](https://github.com/ctlab/samovar)
+
+* [Independent sample profiles](Sample-profiles)

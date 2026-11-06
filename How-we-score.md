@@ -285,3 +285,7 @@ Visualization resolves taxonomy from the configured NCBI dump (`genomes.taxdump`
 The optional OPAL script runs in its own process through `samovar.opal`, which supplies the legacy matplotlib `get_cmap` compatibility API there only. This does not alter matplotlib in the SAMOVAR visualization process or require downgrading its plotting dependencies. A species-only request uses the adjacent genus–species range to avoid OPAL's single-rank failure.
 
 OPAL writes complete `stdout.log` and `stderr.log` under the stage's `opal/` directory. On failure SAMOVAR reports the last 30 stderr lines and the full log path. OPAL remains optional: its failure does not replace SAMOVAR's built-in score tables or make a failed OPAL report appear successful. The OPAL subprocess has a 180-second default timeout.
+
+## Sample-level profile scores
+
+Independent profilers and profile/presence GT use a separate sample-level path. See [Sample profiles](Sample-profiles) for units, species-rank matching, L1/Bray–Curtis, closed-world presence metrics, undefined ratios, OPAL and MultiQC. Outputs are `profile_quality_scores.csv` and `profile_quality_scores_mqc.json`; per-read scores still require read assignments.

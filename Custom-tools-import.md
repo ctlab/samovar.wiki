@@ -668,3 +668,7 @@ Router tools `metax`, `centrifuge`, and `metauto` receive native extras after th
 Inputs, database, output paths, pairing, and the job's thread count belong to SAMOVAR. Duplicate adapter-owned options in extras are ignored (with warnings in the native tail), including MetaX `--db`, `--dmp-dir`, `--in-seq`, `--is-paired`, `--outprefix`, `--threads` and Centrifuge `-x`, `-1/-2/-U`, `-p`, `-S`, `--report-file`. MetaX `--sequencer` is a native default, so an explicit value replaces Illumina rather than adding a duplicate.
 
 Post-processing still writes the SAMOVAR annotation table to `-o`. MetaX fractional indexes without `classify.txt` keep the existing empty-output behavior. `assembly_hybrid` rejects a nonempty shared native tail explicitly because assembler and classifier options cannot be routed unambiguously; extras are never inserted into its Python code.
+
+## Independent profilers
+
+`--type profiler` (`profiling`) registers the sample-level contract: FASTQ and DB in, `taxid` × `N_<sample>` plus metadata out, without per-read assignments. It has a shipped constant-profile baseline and an import `--pytest` contract test. The native MetaPhlAn adapter, profile inputs/GT, and correction are described in [Sample profiles](Sample-profiles). Existing annotator registrations retain their behavior.

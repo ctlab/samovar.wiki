@@ -1,0 +1,94 @@
+# Independent sample profiles
+
+Introduced in SAMOVAR 0.14.1 (development branch `0.14+`).
+
+The `profiler` stage contract accepts FASTQ (`-i`, optional `-I`), registered database (`-d`), threads (`-t`) and output (`-o`). It writes a `taxid` × `N_<sample>` CSV plus `<output>.profile.json`. It never fabricates read assignments. The native MetaPhlAn adapter translates this contract to the installed MetaPhlAn CLI. Existing per-read MetaPhlAn registrations stay unchanged.
+
+Register and validate a profiler through the existing import path:
+
+```bash
+samovar tools import --name mpa_profile --exec-path /path/to/metaphlan --type profiler --db-path /path/to/marker-db --pytest
+samovar prepare --input_dir reads --output_dir RUN --custom-test 'mpa_profile /path/to/marker-db'
+samovar exec --directory RUN
+```
+
+Alternatively declare the selection explicitly in `--input_config` YAML:
+
+```yaml
+annotators:
+  - run_name: mpa_ref
+    type: metaphlan
+    cmd: metaphlan
+    db_path: /path/to/marker-db
+    output_level: profile
+profile_corrector: profile_ratio
+```
+
+`Annotation` can contain both its existing per-read DataFrame and independent `abundance_tables` with `profile_metadata`. The common abundance input merges both channels while preserving profile/tool/database/sample identity. Profile-only runs skip per-read combining and ML classification. Stages still use the normal prepare/exec checkpoints.
+
+## Small MetaPhlAn databases
+
+Build test indexes using the public builder, just as for Kraken2, Centrifuge and Kaiju:
+
+```yaml
+# markers.yaml
+marker_fasta: /path/to/official-marker-subset.fna.bz2
+marker_metadata: /path/to/matching-native-metadata.pkl
+```
+
+```bash
+samovar build --type metaphlan --config_path markers.yaml --db_path marker-db --index toy --threads 2
+```
+
+The marker FASTA and compressed native `.pkl` must be a trusted, matched pair from MetaPhlAn. The builder verifies marker IDs, lengths and completeness, resolves `bowtie2-build` through the install config, builds a large-format index (`.bt2l`, required by MetaPhlAn's completeness check), and records source checksums in `metaphlan.manifest.json`. `--index toy` registers the DB in the usual database catalog. The native index prefix comes from the metadata filename; when several prefixes coexist, pin `--index` in native flags. The adapter pins a sole prefix automatically instead of selecting/downloading `latest`.
+
+Whole-genome FASTA or arbitrary Prodigal genes are not a valid replacement for MetaPhlAn marker metadata. A full public DB is unnecessary for small tests when a valid marker subset is available.
+
+## Imported profiles and gold standard
+
+One loader reads canonical abundance CSV/TSV, CAMI `.profile`, and native MetaPhlAn output. Native MetaPhlAn selects one rank (species by default), keeps the original raw output, and preserves unresolved SGB identifiers as `unmapped:<native lineage>` rather than inventing NCBI taxids. Quantitative operations requiring an unresolved taxonomy/reference fail explicitly.
+
+```yaml
+profile_inputs:
+  external_profile:
+    path: /absolute/path/abundance.csv
+    kind: abundance
+    unit: percent
+    basis: organisms
+    taxonomy: ncbi
+    rank: species
+    normalization: classified
+profile_truth:
+  path: /absolute/path/presence.csv
+  kind: presence
+  unit: binary
+  basis: presence
+  taxonomy: ncbi
+  rank: species
+  normalization: classified
+profile_corrector: none
+```
+
+Use `--endpoint viz_initial` for a benchmark-only imported-profile run. Full regeneration requires a profiler that can annotate regenerated reads under the same identity. Supplying profiles does not supply reads to configured per-read tools.
+
+Metadata distinguishes `counts`, `fraction`, `percent`, and `binary`; abundance basis is `reads` or `organisms`. Fractions and percentages are converted to a common scale. `normalization: all` retains unassigned mass; `classified` describes the classified composition. Quantitative comparison requires compatible taxonomy, rank, basis and normalization. Presence input is not a quantitative regeneration community.
+
+The canonical CSV has `taxid,N_sample` columns even when empty. `.profiles.json` stores identities and metadata beside exported profile directories. A single CSV/TSV export has a `.profile.json` sidecar; typed CAMI exports preserve identity, basis and other metadata in the same sidecar convention. `samovar convert --from metaphlan --to abundance` reads native profiles; native MetaPhlAn is input-only.
+
+Read-level truth remains separate. An explicit `profile_truth` supplies sample-level GT; otherwise actual per-read truth or simulator headers are aggregated. Missing GT is not interpreted as an empty community.
+
+## Regeneration and correction
+
+Organism abundance becomes read abundance using weights proportional to abundance × selected reference length. The inverse divides by length. This is an approximation tied to selected references, recorded in `initial_abundance/.profile_conversion.json`; selected reference paths, lengths and file identity are recorded in `genomes/.profile_references.json` and reused during regeneration. Changed selected reference files require rebuilding dependent profiles. Unknown unassigned genome lengths prevent basis conversion instead of silently redistributing that mass.
+
+The existing table and read generation stages consume compiled read counts. At the native CAMISIM boundary these are converted back to organism weights because CAMISIM already applies genome length; its ISS/table mode keeps read weights.
+
+`profile_ratio` uses the existing `export(annotation, dest, config)` interface. On regenerated samples it estimates, for each tool and taxon, sum(true fraction) / sum(predicted fraction). It applies the saved independent factors to initial profiles, preserves observed assigned mass, and saves `reprofiled_profiles/profile_ratio.json`. Confirmed false positives receive zero; unseen taxa retain factor one; a missing predicted taxon is not invented. Model application checks profile/database/units semantics. Initial truth is used only for independent evaluation. `profile_corrector: none` copies original profiles.
+
+This version has no joint learned multi-profiler model or reverse binning. These remain separate follow-ups, including Sylph and Kraken/Bracken reverse binning.
+
+## Benchmark and resume
+
+Each visualization stage writes `profile_quality_scores.csv` and a MultiQC table under `<stage>_annotations_plots/`. Quantitative GT provides L1 and Bray–Curtis plus presence metrics. Presence GT is a complete taxon list: omitted taxa are absent and predicted abundance > 0 means present. Only TP/FP/FN, precision, recall, F1 and Jaccard are defined; no TN-dependent or abundance metrics are inferred. Empty presence GT is valid. Undefined ratios remain NaN with a reason and explicit counts.
+
+`viz.opal` additionally routes quantitative profiles through the existing CAMI/OPAL path when the optional program is available. Presence GT does not enter quantitative OPAL. Per-read scores require real read assignments. Resume loads profile manifests and model metadata through the normal checkpoints.

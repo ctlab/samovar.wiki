@@ -109,3 +109,7 @@ samovar prepare --output_dir RUN \
 The confidence value from metauto is not retained by the annotation combiner.
 
 Database and custom-tool imports are described in [Custom-tools-import](Custom-tools-import).
+
+## MetaPhlAn sample-level profiling
+
+The `profiler` contract offers native MetaPhlAn profiles alongside the legacy per-read route. Registrations are not migrated automatically. See [Sample profiles](Sample-profiles) for import, local test DB building, mixed/profile-only runs, regeneration and profile correction.
