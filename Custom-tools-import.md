@@ -700,3 +700,7 @@ samovar build --type kmcp --config_path /absolute/path/to/kmcp-genomes.yaml \
 ```
 
 Retain the genome config and its source files when sharing this recipe, or embed the YAML in the recipe itself. Record the bundle version with `--tool-version`; the build manifest records the resolved genome sources and taxonomy checksums. The installer and importer use the main install config for executable and database lookup. See [native behavior and build parameters](Built-in-annotators#kmcp-per-read-annotation-01414).
+
+## Native mOTUs3 profiler
+
+Import native mOTUs 3.1.0 with `--type profiler --name motus --exec-path /absolute/path/to/motus --tool-version 3.1.0 --db-path /absolute/path/to/motus-db --pytest`. The existing profiler contract runs through the production mOTUs adapter and checks typed profile/report round-trip. BWA and samtools are config-resolved companions; independently configured programs are preserved during installation. See [mOTUs3 profiles and the official database bundle](Sample-profiles#motus3-independent-profiles-01415).

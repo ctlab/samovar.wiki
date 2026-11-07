@@ -465,6 +465,7 @@ After editing config, re-run `samovar generate` / `prepare` / `exec` so scripts 
 | R / samovaR | no | `./install.sh R-package` |
 | Kraken2, Kaiju | with `full`; import/install via `ask` | `./install.sh Kraken2` / `./install.sh Kaiju` |
 | Bracken | with `full`; import/install via `full ask` | `./install.sh Bracken` (uses configured Kraken2) |
+| mOTUs3 | with `full`; import/install via `full ask` | `./install.sh mOTUs3` (version 3.1.0, marker DB separate) |
 | KMCP | with `full`; import/install via `full ask` | `./install.sh KMCP` (native annotator and index builder) |
 | Sylph | with `full`; import/install via `full ask` | `./install.sh Sylph` (profiler/sketch sidecar) |
 | MetaPhlAn, other annotators | no | import through `full ask` |
@@ -480,3 +481,7 @@ After editing config, re-run `samovar generate` / `prepare` / `exec` so scripts 
 ### KMCP (native read annotator)
 
 `./install.sh KMCP` installs KMCP >=0.9.5 in a managed conda sidecar and registers its configured executable as an `annotator`. `full` includes it; `full ask` supports importing or installing it through the existing selector. The reference bundle is a separate build: `samovar build --type kmcp`. See [KMCP annotation and database layout](Built-in-annotators#kmcp-per-read-annotation-01414).
+
+### mOTUs3 (sample-level profiler)
+
+`./install.sh mOTUs3` installs pinned mOTUs 3.1.0 with BWA/samtools and registers its executable as `profiler`; `full` includes it and `full ask` offers it. Download/register the official marker database separately. See [mOTUs3 profiles, database layout and import contract](Sample-profiles#motus3-independent-profiles-01415).

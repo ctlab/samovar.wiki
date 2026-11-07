@@ -251,3 +251,32 @@ Beta outputs in `multiqc_samovar/beta/<stage>/` include full-profile Bray–Curt
 Ordinary PCoA is computed separately per profile. Grouped PCoA uses one common matrix and one displayed dataset for sample × profile points, with colour/group indicating the annotator identity. Only matching taxonomy/rank/basis/normalization can share a space. Samples missing or zero-mass in one profile are omitted from the common space, with omissions recorded; absent taxa are aligned with zero values. No independent PCoA maps are overlaid.
 
 Pairwise concordance uses the same compatible full-profile distance matrices and explicitly aligns sample IDs. The default scorer is Mantel (Pearson upper-triangle correlation, two-sided label permutations, seed 42, 999 permutations). Matrices with duplicate IDs, negative/non-finite distances or nonzero diagonals are invalid; too few samples and constant distances have no defined statistic. P-values are raw per-pair values, not adjusted across pairs. See [the scorer contract](How-we-score#beta-diversity-concordance).
+
+## mOTUs3 independent profiles (0.14.15)
+
+`./install.sh mOTUs3` installs native mOTUs 3.1.0, BWA and samtools in a managed sidecar, and registers `motus` as a `profiler`. It is included in `full` and offered by `full ask`. Version 3 is pinned deliberately: mOTUs4 has a different interface and is not this adapter.
+
+The official marker database is a separate download, not an index built from arbitrary genomes by `samovar build`. Obtain the [3.1.0 database](https://zenodo.org/records/7778108) (archive MD5 `f841c36150025af837f7a9a358c9a3c3`). Register either its extracted `db_mOTU` directory or the containing directory:
+
+```bash
+samovar tools import --type database --tool motus --name db_mOTU \
+  --tool-version 3.1.0 --exec-path /absolute/path/to/motus-db \
+  --url https://zenodo.org/records/7778108/files/db_mOTU_v3.1.0.tar.gz
+samovar prepare --input_dir /absolute/path/to/reads --output_dir RUN \
+  --motus-test 'motus db_mOTU:3.1.0' --cores 2
+samovar exec --directory RUN
+```
+
+`motus-db` should be the containing directory when retaining the archive-based lazy-download recipe: that recipe unpacks the native `db_mOTU/` folder inside its destination. The native folder contains `db_mOTU_versions`, the NR marker BWA index and taxonomy/mapping files. Missing components or incompatible database versions fail explicitly. The catalogue also knows the official archive URL for `motus`, `db_mOTU:3.1.0`.
+
+Native execution uses `motus profile -p -k mOTU`: SE inputs use `-s`, PE inputs use `-f/-r`, sample identity is passed with `-n`, and threads with `-t`. Accuracy flags supported in the prepare token are `-g` (minimum marker count), `-l` (minimum alignment length) and `-v` (verbosity). Output/rank/count/alternative-input flags are reserved to preserve the contract. Example `--motus-test 'motus db_mOTU:3.1.0 -g 1'` is useful for small fixtures; normal profiling retains the native three-marker default.
+
+The adapter resolves mOTUs, BWA and samtools from the main install config. Because native mOTUs3 hardcodes companion executable names and splits paths internally, it uses private launchers for the config-resolved companions and safe relative read/database links inside `.tmp/motus/`. This workspace is removed after success or failure. Native errors and missing/malformed output do not become successful empty profiles. Real empty input produces a typed empty profile after validating the configured program/database.
+
+The common loader accepts native `format: motus` / `motus3`, or auto-detects the `#consensus_taxonomy`, `NCBI_tax_id`, sample header emitted by `-p`. Output remains `taxid` × `N_<sample>` with metadata: `unit=fraction`, `basis=organisms`, `taxonomy=ncbi`, `rank=species`, `normalization=all`. Reference mOTUs with unambiguous positive NCBI IDs are combined by species. Unknown reference mOTUs and meta/ext-mOTUs retain `unmapped:<native-mOTU-id>`; an ancestral NCBI ID on a meta-mOTU is not promoted to a species assignment. Native `unassigned` is taxid `0`, and its mass is retained. No synthetic numeric taxids or per-read assignments are generated. Native count output (`-c`), other taxonomic ranks and malformed values are rejected. The native `.raw` result and original headers preserve tool/database parameters.
+
+Profiles use the existing `Annotation`, regeneration, `profile_ratio`/`profile_joint` correction, benchmark and initial/reprofiled MultiQC paths. Unresolved mOTUs remain visible in reports; quantitative operations requiring an NCBI species/reference must resolve them explicitly, following the shared profile contract. Independent profiles do not require Combined Annotation Table or a per-read classifier.
+
+For an existing native installation, use `samovar tools import --type profiler --name motus --exec-path /absolute/path/to/motus --db-path /absolute/path/to/motus-db --pytest`. The same profiler contract checks execution, typed output and report round-trip through this production adapter. BWA and samtools can be independently registered; companion discovery also recognises binaries beside imported mOTUs.
+
+See the [official mOTUs3 profiling documentation](https://github.com/motu-tool/mOTUs/wiki/Profile-one-sample) and [mOTUs3 paper](https://doi.org/10.1186/s40168-022-01410-z), registered in SAMOVAR's citation catalogue.
