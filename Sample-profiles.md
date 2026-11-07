@@ -78,6 +78,56 @@ The canonical CSV has `taxid,N_sample` columns even when empty. `.profiles.json`
 Read-level truth remains separate. An explicit `profile_truth` supplies sample-level GT; otherwise actual per-read truth or simulator headers are aggregated. Missing GT is not interpreted as an empty community.
 
 
+
+## Kraken2 + Bracken sample profiles (0.14.13)
+
+`./install.sh Bracken` installs or reuses native Bracken, records it as `profiler` and discovers its helper programs from the same installation. `full` includes Bracken, and `full ask` offers it. Kraken2 remains a separately configured dependency. Runtime uses the configured Kraken2 and SAMOVAR Python to execute the native Bracken estimator, avoiding the shell wrapper's PATH Python and unquoted paths.
+
+Build a combined index from source genomes:
+
+```yaml
+# bracken.yaml
+input_dir:
+  - /path/to/nucleotide-genomes
+read_lengths: [126, 150]
+kmer_len: 35
+```
+
+```bash
+samovar build --type bracken --config_path bracken.yaml \
+  --db_path /path/to/databases/bracken/local --index local --threads 2
+samovar tools import --name bracken --type profiler --exec-path /path/to/bracken \
+  --db-path /path/to/databases/bracken/local --pytest
+samovar prepare --input_dir reads --output_dir RUN \
+  --bracken-test 'bracken local -r 126 -t 10'
+samovar exec --directory RUN
+```
+
+The builder reuses Kraken2 genome discovery and indexing, retaining `library/`, `taxonomy/` and `seqid2taxid.map` for Bracken. Ordinary Kraken2 builds retain their previous cleanup behavior. A new combined index uses Kraken2 k=35; another k requires a matching existing index. Omitting `input_dir` prepares distributions on an existing index at `--db_path`; its original library/maps must still exist. A cleaned index cannot recreate the source library by itself. Existing indexes with valid `database<L>mers.kmer_distrib` files can be used directly, without rebuilding or requiring library files during profiling.
+
+Read lengths default to `[100]`; each must be at least k. Native classification, `kmer2read_distr` and `generate_kmer_distribution.py` produce the distributions. Temporary joined FASTA/native intermediates stay in the DB's `.tmp/` and are removed after building; distributions are published only after successful generation. `bracken.manifest.json` records k and the requested lengths. Register an existing combined DB under `bracken` with the ordinary database import; no large public DB download is required.
+
+An explicit prepare selection is equivalent:
+
+```yaml
+annotators:
+  - run_name: kb_ref
+    type: bracken
+    cmd: bracken
+    db_path: /path/to/databases/bracken/local
+    output_level: profile
+    extra: '-r 126 -t 10 -l S'
+profile_corrector: profile_ratio
+```
+
+`-r` selects a prebuilt read-length distribution. A sole distribution is selected automatically; with multiple files the default is 100, otherwise explicitly supply `-r`. Missing distributions fail clearly. This version supports species (`-l S`). Native `-t` is the minimum Kraken-assigned count threshold (default 10), **not threads**; SAMOVAR threads are passed to Kraken2 separately. `-t 0` is useful for small fixtures, not an accuracy recommendation.
+
+Kraken2 report/read output and `<profile>.bracken.tsv` are retained. The shared loader reads `taxonomy_id` and `new_est_reads`, preserving canonical sample/tool/database identity and declaring NCBI species **read counts**, classified normalization. It does not use rounded `fraction_total_reads` as organism abundance. Per-read assignments are not inferred from the Bracken profile. Unknown/unclassified mass is not asserted to be zero; raw Kraken2 counts remain available for inspection.
+
+Genuinely empty or unmapped samples and samples with no species meeting the threshold produce an explicit empty profile. Native estimator failures, malformed reports and missing DB files remain errors. Existing regeneration, `profile_ratio`/`profile_joint`, quantitative/presence benchmarking and MultiQC consume this same typed contract. Mixed runs may also retain a separately named per-read Kraken2 annotator. Reverse profile→binning is separate work (#172/#189).
+
+Native semantics and database requirements follow the [Bracken manual](https://ccb.jhu.edu/software/bracken/index.shtml?t=manual). Cite [Lu et al., 2017](https://doi.org/10.7717/peerj-cs.104) and Kraken2; both are included in SAMOVAR's citation registry.
+
 ## Sylph profiling and genome sketch databases (0.14.12)
 
 Install the native profiler/sketch builder with `./install.sh Sylph`. It uses a managed conda sidecar and records `tools.sylph` in the main config. `./install.sh full` includes it; `./install.sh full ask` offers import or installation. No reference database is downloaded by installation.

@@ -117,3 +117,7 @@ The `profiler` contract offers native MetaPhlAn profiles alongside the legacy pe
 ## Sylph sample-level profiling
 
 `./install.sh Sylph` installs the native profiler and sketch builder. Its `profiler` registration enables `--sylph-test "sylph DB"`; output is a sample-level organism-abundance profile, without per-read assignments. Build a local NCBI-mapped sketch with `samovar build --type sylph`, or supply an explicitly mapped index. See [Sample profiles](Sample-profiles#sylph-profiling-and-genome-sketch-databases-01412) for configuration, database layout, regeneration and reporting.
+
+## Kraken2 + Bracken sample-level profiling
+
+`--bracken-test "bracken DB -r 126"` selects the existing sample-level profiler contract. Install with `./install.sh Bracken`; use `samovar build --type bracken` to build or extend a Kraken2 DB with read-length distributions. This produces a species read-abundance table and uses existing regeneration, correction and MultiQC. It does not implement reverse profile-to-read assignments. See [Sample profiles](Sample-profiles#kraken2--bracken-sample-profiles-01413).
