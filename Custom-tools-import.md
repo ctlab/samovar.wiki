@@ -29,13 +29,14 @@ samovar tools import \
 | `--bibtex` | `--citation` | Inline BibTeX (repeatable). Several `@entry` blocks in one string become several files. `@FILE` is the same as `--bibtex-file`; `-` reads stdin. |
 | `--bibtex-file` | `--citation-file` | Path to a `.bib` / `.txt` file to link into the citation registry (repeatable). |
 
-`--type` values: `annotator` (`a`, **`feature`** / `seq2feature`), `reads_generator` (`reads`), `metagenome_generator` (`meta`), `table_reads_generator` (`table`), `table_scoring` (`table-scoring`), `sample_scoring` (`sample-score`), `sample_filtering` (`sample-filter`), `scoring` (`score`, `viz`), `reprofiler` (`ml`), **`feature_importance`** (`fi`), `export` (`corrector`, `abundance_corrector`), `annotation_converter` (`converter`), `qc` (`QC`, `trim`), `assembler`, `gene_caller`, `binner`, `binner_qc`, `binner_combine`, `mag_taxonomy`, `aligner`, `mag_quantifier`, `taxon_quantifier`, `read_assigner`, `workflow`, `runtime`, `compiler`, **`database`** (`db`).
+`--type` values: `annotator` (`a`, **`feature`** / `seq2feature`), `profiler`, `reads_generator` (`reads`), `metagenome_generator` (`meta`), `table_reads_generator` (`table`), `table_scoring` (`table-scoring`), `sample_scoring` (`sample-score`), `sample_filtering` (`sample-filter`), `scoring` (`score`, `viz`), `reprofiler` (`ml`), **`feature_importance`** (`fi`), `export` (`corrector`, `abundance_corrector`), `annotation_converter` (`converter`), `qc` (`QC`, `trim`), `assembler`, `gene_caller`, `binner`, `binner_qc`, `binner_combine`, `mag_taxonomy`, `aligner`, `mag_quantifier`, `taxon_quantifier`, `read_assigner`, `workflow`, `runtime`, `compiler`, **`database`** (`db`).
 
 Contract tests (run with `--pytest` or `pytest tests/test_tool_contracts.py --tool PATH --tool-type GROUP`):
 
 | `--type` | in | out |
 |----------|----|-----|
 | annotator / feature | FASTQ `-i/-I` | `seq` + `taxID_*` and/or `feat_*` TSV |
+| profiler | FASTQ `-i/-I`, DB `-d` | `taxid` + `N_*` CSV and metadata; includes the [MultiQC profile boundary](Sample-profiles#multiqc-profile-input-contract-0144) |
 | table | abundance / annotation | `dict` of `taxid`+`N_*` from `regenerate()` |
 | table-scoring | observed + generated tables | ranking dict (`rank_value`) |
 | sample-scoring | generated + reference tables | per-sample quality scores |
