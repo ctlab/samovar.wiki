@@ -138,9 +138,10 @@ proof for every model, simulator or native IDE UI. Installer tests remain
 separate evidence. See `Agents/README.md` for scope and limitations.
 `Agents/skill-and-hook-testing/` is Git-ignored local working data.
 
-Known runtime limitations are disclosed in the skills: ISS abundance columns
-outside the expected `N_1` through `N_<n_samples>` can disagree with generated
-Snakemake targets (#886). Do not silently rename samples.
+SAMOVAR 0.14.3 fixes the ISS abundance sample-label mismatch (#886): literal
+`N_<sample>` identities now agree with Snakemake targets. The generate skill
+explains validation and retains a warning for older installations. Do not
+silently rename samples; see [generation](Metagenome-(re‐)generation).
 
 Since SAMOVAR **0.13.2**, `sort_reads` publishes a closed sorted FASTQ atomically
 inside the run, replacing its symlink or hardlink directory entry without
