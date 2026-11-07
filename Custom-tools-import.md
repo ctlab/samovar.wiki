@@ -674,3 +674,29 @@ Post-processing still writes the SAMOVAR annotation table to `-o`. MetaX fractio
 ## Independent profilers
 
 `--type profiler` (`profiling`) registers the sample-level contract: FASTQ and DB in, `taxid` × `N_<sample>` plus metadata out, without per-read assignments. It has a shipped constant-profile baseline and an import `--pytest` contract test. The native MetaPhlAn adapter, profile inputs/GT, and correction are described in [Sample profiles](Sample-profiles). Existing annotator registrations retain their behavior.
+
+## Native KMCP import
+
+Import a native KMCP executable as `annotator` (its basename must be `kmcp`). SAMOVAR applies the built-in search/profile-binning adapter, including during the existing annotator contract pytest:
+
+```bash
+samovar tools import --type annotator --name kmcp \
+  --exec-path /absolute/path/to/bin/kmcp \
+  --db-path /absolute/path/to/kmcp-db --pytest \
+  --bibtex-file cite/kmcp_shen2023.bib
+samovar tools import --type database --tool kmcp --name toy_ncbi \
+  --exec-path /absolute/path/to/kmcp-db --tool-version 20261108 \
+  --lazy-download-file rebuild-kmcp.sh
+```
+
+The database argument is the complete bundle, including taxid.map and NCBI taxdump, not just the index subdirectory. A reproducible lazy-download recipe uses the ordinary build CLI and a retained genome configuration:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+: "${PREFIX:?Set PREFIX to a fresh database directory}"
+samovar build --type kmcp --config_path /absolute/path/to/kmcp-genomes.yaml \
+  --db_path "$PREFIX" --threads "${THREADS:-2}"
+```
+
+Retain the genome config and its source files when sharing this recipe, or embed the YAML in the recipe itself. Record the bundle version with `--tool-version`; the build manifest records the resolved genome sources and taxonomy checksums. The installer and importer use the main install config for executable and database lookup. See [native behavior and build parameters](Built-in-annotators#kmcp-per-read-annotation-01414).

@@ -23,6 +23,7 @@ An annotator may return taxonomic calls, features, or both. Combined tables name
 | Tool | Prepare token | Output and database notes |
 |---|---|---|
 | Kraken2 | `--kraken2-test "kraken2 NAME"` | Produces `taxID_*` and a read-length feature from the k-mer LCA field. Build an index with `samovar build --type kraken2`, or import a public index. |
+| KMCP | `--kmcp-test "kmcp NAME"` | Native `search → profile -B` produces per-read taxIDs from CAMI binning. Build the required index/map/taxdump bundle with `samovar build --type kmcp`; see below. |
 | Kaiju | `--kaiju-test "kaiju NAME"` | Produces `taxID_*`. Build the protein index with `samovar build --type kaiju`. |
 | Kraken / KrakenUniq | `--kraken-test "kraken NAME"` or `--krakenuniq-test "krakenuniq NAME"` | Produces `taxID_*`. KrakenUniq databases can be built with `samovar build --type krakenunique`. |
 | MetaPhlAn | `--metaphlan-test "metaphlan DB"` | Produces clade taxIDs. Supply a MetaPhlAn Bowtie2 index; `samovar build` does not build it. |
@@ -121,3 +122,42 @@ The `profiler` contract offers native MetaPhlAn profiles alongside the legacy pe
 ## Kraken2 + Bracken sample-level profiling
 
 `--bracken-test "bracken DB -r 126"` selects the existing sample-level profiler contract. Install with `./install.sh Bracken`; use `samovar build --type bracken` to build or extend a Kraken2 DB with read-length distributions. This produces a species read-abundance table and uses existing regeneration, correction and MultiQC. It does not implement reverse profile-to-read assignments. See [Sample profiles](Sample-profiles#kraken2--bracken-sample-profiles-01413).
+
+## KMCP per-read annotation (0.14.14)
+
+Install the native executable with `./install.sh KMCP`. SAMOVAR runs `kmcp search`, then `kmcp profile -T taxid.map -X taxdump -B reads.binning`. The `seq, taxID` table comes exclusively from native CAMI binning after profile correction; search reference names are never interpreted as taxIDs. This integration uses the existing **annotator** contract, rather than the independent sample-profile contract.
+
+Both SE and PE inputs are supported. Native paired mode (`search -1 R1 -2 R2`) preserves SAMOVAR's single fragment ID per pair. FASTQ headers are reduced to their first token and a trailing `/1` or `/2` is removed; `/10` is preserved. Native assignments are checked against these IDs. Reads absent from binning receive `taxID=0`, the existing unclassified representation. Empty input is a valid header-only result. Missing or malformed database components, invalid FASTQ, and native nonzero exits fail explicitly. Native profile's successful explicit no-target result produces unclassified reads.
+
+Use this build configuration, reusing SAMOVAR's existing genome discovery and NCBI taxid resolution:
+
+```yaml
+# kmcp-genomes.yaml
+input_dir:
+  - data/test_genomes/meta
+kmer_len: 21
+chunks: 10
+overlap: 150
+false_positive_rate: 0.3
+num_hashes: 1
+# Optional: an existing NCBI dump; otherwise reuse/download through SAMOVAR.
+# taxdump: /absolute/path/to/taxdump
+```
+
+```bash
+samovar build --type kmcp --config_path kmcp-genomes.yaml \
+  --db_path /absolute/path/to/kmcp-db --threads 2
+samovar tools import --type database --tool kmcp --name toy_ncbi \
+  --tool-version 20261108 --exec-path /absolute/path/to/kmcp-db
+samovar prepare --input_dir /absolute/path/to/reads --output_dir RUN \
+  --kmcp-test 'kmcp toy_ncbi:20261108' --cores 2
+samovar exec --directory RUN
+```
+
+The database path is a bundle containing `index/` (native KMCP index including `R001/__db.yml` and `.uniki` blocks), `taxid.map` (unique reference ID → positive NCBI taxid), and `taxdump/{nodes.dmp,names.dmp}`. Multiple genomes from one taxon remain distinct references. Existing indexes are not overwritten: rebuild into a fresh directory. `kmcp.manifest.json` records source genomes/taxids, compute/index arguments and parameters, and SHA256 checksums of the taxonomy files. Keep this bundle together.
+
+The native binary is resolved from the install config. SAMOVAR threads (`-t`) are translated to native `-j` for both subcommands. Native flags can be passed as `--search-flags=-w --profile-flags='-m 1'`; these are permissive settings for small fixtures, not general accuracy defaults. Adapter-owned I/O, database, identifier and resource flags cannot be overridden. Commands and native output go to the stage log; `<output>.kmcp.json` retains the actual native version, commands and record counts after ingestion. Intermediate search/profile files are cleaned from the adjacent `.tmp/kmcp/` workspace. Combined annotation uses the ordinary custom-annotator ingestion route and preserves explicit sample identity even for run names containing underscores.
+
+The legacy `--no-incremental-annotations` batch combiner still infers sample names from filenames; run names containing underscores can corrupt sample identity in that mode (follow-up #901). The default incremental path passes sample IDs explicitly.
+
+See [KMCP documentation](https://bioinf.shenwei.me/kmcp/) and the [KMCP paper](https://doi.org/10.1093/bioinformatics/btac845). The citation is included in SAMOVAR's citation registry.

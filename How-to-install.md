@@ -465,6 +465,7 @@ After editing config, re-run `samovar generate` / `prepare` / `exec` so scripts 
 | R / samovaR | no | `./install.sh R-package` |
 | Kraken2, Kaiju | with `full`; import/install via `ask` | `./install.sh Kraken2` / `./install.sh Kaiju` |
 | Bracken | with `full`; import/install via `full ask` | `./install.sh Bracken` (uses configured Kraken2) |
+| KMCP | with `full`; import/install via `full ask` | `./install.sh KMCP` (native annotator and index builder) |
 | Sylph | with `full`; import/install via `full ask` | `./install.sh Sylph` (profiler/sketch sidecar) |
 | MetaPhlAn, other annotators | no | import through `full ask` |
 
@@ -475,3 +476,7 @@ After editing config, re-run `samovar generate` / `prepare` / `exec` so scripts 
 ### Bracken (Kraken2 sample-level profiler)
 
 `./install.sh Bracken` installs or reuses Bracken as a `profiler`, with a distribution builder and helper discovery; `full` includes it, `full ask` offers it. Kraken2 is a separate dependency checked during prepare. Build a combined index with `samovar build --type bracken`, or import an existing Kraken2 index with matching Bracken distributions. See [Sample profiles](Sample-profiles#kraken2--bracken-sample-profiles-01413).
+
+### KMCP (native read annotator)
+
+`./install.sh KMCP` installs KMCP >=0.9.5 in a managed conda sidecar and registers its configured executable as an `annotator`. `full` includes it; `full ask` supports importing or installing it through the existing selector. The reference bundle is a separate build: `samovar build --type kmcp`. See [KMCP annotation and database layout](Built-in-annotators#kmcp-per-read-annotation-01414).
