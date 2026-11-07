@@ -113,10 +113,48 @@ Each visualization stage writes `profile_quality_scores.csv` and a MultiQC table
 
 `samovar multiqc --output_dir RUN` now publishes full report inputs in `RUN/multiqc_samovar/profiles/{initial,regenerated,reprofiled}/`. Each folder uses the existing version-1 `.profiles.json` and `taxid` × `N_<sample>` CSV representation. Read it with `samovar.profiles.read_profiles`; the numeric tables retain their declared units, abundance basis, taxonomy, rank, normalization and unresolved/unclassified values. No gold standard, reference download, top-N filtering, rank conversion or pooling is needed to publish these inputs. Different semantics remain separate profiles.
 
-The consumer is `samovar.profiles.report_profiles(annotation, dest, stage, config=None)`, called by the existing MultiQC stage bundler. It accepts a mixed `Annotation`: independent profiles and abundance aggregated from final per-read annotations. Binner report identities retain the complete taxID source-column name, avoiding collisions between different outputs/runs. Their metadata describes read counts at original taxid rank with all-read normalization. Profiler metadata, including correction method/source identities and joint-model source profiles, is retained. Tool/run/database metadata is enriched from the saved stage config where identifiable; absent metadata remains unspecified rather than inferred from a filename.
+The consumer is `samovar.profiles.report_profiles(annotation, dest, stage, config=None, *, annotators="all")`, called by the existing MultiQC stage bundler. It accepts a mixed `Annotation`: independent profiles and abundance aggregated from final per-read annotations. Binner report identities retain the complete taxID source-column name, avoiding collisions between different outputs/runs. Their metadata describes read counts at original taxid rank with all-read normalization. Profiler metadata, including correction method/source identities and joint-model source profiles, is retained. Tool/run/database metadata is enriched from the saved stage config where identifiable; absent metadata remains unspecified rather than inferred from a filename.
 
 MultiQC displays **Raw / Regenerated / Reprofiled → Profile inventory**: one row per profile and sample, with declared units/basis/rank, total numeric mass, unassigned/unresolved fractions where known, and an available/empty/all-unclassified status. Metadata `unassigned_by_sample` is a fraction regardless of table units; a taxid=0 row supplies the same quantity and conflicting values are errors. An absent unassigned value is unknown, not zero. Native `unmapped:<lineage>` values remain unresolved taxa, never fabricated NCBI IDs.
 
 Only final `{stage}_profiles` and `{stage}_annotations` artifacts are required, including combined annotation tables after ingestion. Report rebuilding recreates the staged profile copy from those sources; it does not annotate reads, simulate communities or retrain models. The existing profiler import `--pytest` validates this report boundary for both the shipped constant-profile baseline and native MetaPhlAn. No separate report-tool type or tool-specific HTML generator is required.
 
-This supplies the numerical contract and inventory. Composition charts, alpha/beta diversity and selectable report sections are tracked separately (#893–897, #892); the inventory alone is not a composition plot.
+The inventory describes report inputs. The following sections describe compositions, diversity and report controls implemented in #892–897 and reviewed in 0.14.11.
+
+## Rebuilding and selecting MultiQC sections
+
+`samovar multiqc --output_dir RUN` rebuilds the maximum available report from final artifacts, without annotation, regeneration, model fitting or database downloads. Staging is recreated so disabled sections cannot leave an old graph. A technical MultiQC failure returns a nonzero status; unavailable data is described separately in Report status.
+
+A `samovar prepare --input_config` YAML may contain this block; it is validated and saved in `RUN/.hydra/config.yaml` for automatic and later report builds:
+
+```yaml
+multiqc:
+  sections: all
+  include: []
+  exclude: []
+  stages: all
+  annotators: all
+concordance: mantel
+```
+
+Sections: `qc`, `benchmark`, `correction`, `mag`, `profiles`, `composition`, `alpha`, `beta`, `feature_importance`, `table_scores`. Stages: `initial`, `regenerated`, `reprofiled`. Annotator tokens select matching profile/run/tool/database labels. Selection is applied before profile comparisons; grouped PCoA is recomputed from selected profiles, rather than hiding points from a previously computed space. QC sources, correction artifacts and conclusions also follow stage selection.
+
+```bash
+samovar multiqc --output_dir RUN --sections composition,alpha,beta --stages initial,reprofiled
+samovar multiqc --output_dir RUN --sections beta --annotators mpa_ref
+samovar multiqc --output_dir RUN --exclude beta -- --export
+```
+
+For each settings field, precedence is CLI, then `--config FILE`, then the saved run block, then defaults. `--config` accepts a report block or a YAML containing `multiqc`. `include` adds sections and `exclude` removes them after resolving those fields; exclusions win over inclusions. Native MultiQC arguments must follow `--`. Run options records the effective selection.
+
+## Composition and diversity
+
+Raw, Regenerated and Reprofiled report sections show compositions per profiler and sample, including corrected profile_ratio/profile_joint outputs and read-derived binning abundance. Bars use percent; full fraction CSVs and tables are in `multiqc_samovar/composition/<stage>/`. The top-10 display adds Other and keeps unclassified and unresolved mass separate. Taxon colours stay stable across stages. Full typed inputs remain available separately with their original units and metadata.
+
+Alpha tables/CSVs in `multiqc_samovar/alpha/<stage>/` give observed richness and Shannon entropy (natural log, nats) on positive biological taxa; taxid 0 and unresolved taxa are excluded from those two calculations and displayed as separate shares. Missing unclassified-mass metadata remains undefined (an empty cell), not an asserted zero. No rarefaction, pseudocounts or automatic group hypothesis tests are applied.
+
+Beta outputs in `multiqc_samovar/beta/<stage>/` include full-profile Bray–Curtis matrices, classical PCoA coordinates, eigenvalues and provenance. Distances include unclassified/unresolved mass; zero-mass samples are omitted, never assigned artificial zero distance. Negative eigenvalues are retained in metadata and excluded from plotted axes; explained variance is relative to positive eigenvalues. Insufficient or degenerate data gets an explicit status.
+
+Ordinary PCoA is computed separately per profile. Grouped PCoA uses one common matrix and one displayed dataset for sample × profile points, with colour/group indicating the annotator identity. Only matching taxonomy/rank/basis/normalization can share a space. Samples missing or zero-mass in one profile are omitted from the common space, with omissions recorded; absent taxa are aligned with zero values. No independent PCoA maps are overlaid.
+
+Pairwise concordance uses the same compatible full-profile distance matrices and explicitly aligns sample IDs. The default scorer is Mantel (Pearson upper-triangle correlation, two-sided label permutations, seed 42, 999 permutations). Matrices with duplicate IDs, negative/non-finite distances or nonzero diagonals are invalid; too few samples and constant distances have no defined statistic. P-values are raw per-pair values, not adjusted across pairs. See [the scorer contract](How-we-score#beta-diversity-concordance).

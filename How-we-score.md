@@ -289,3 +289,17 @@ OPAL writes complete `stdout.log` and `stderr.log` under the stage's `opal/` dir
 ## Sample-level profile scores
 
 Independent profilers and profile/presence GT use a separate sample-level path. See [Sample profiles](Sample-profiles) for units, species-rank matching, L1/Bray–Curtis, closed-world presence metrics, undefined ratios, OPAL and MultiQC. Outputs are `profile_quality_scores.csv` and `profile_quality_scores_mqc.json`; per-read scores still require read assignments.
+
+## Beta-diversity concordance
+
+`concordance` is an interchangeable scorer group. Built-in `mantel` is the default; another implementation may return a different finite statistic, not necessarily a correlation or a value of 1 for identical inputs.
+
+```bash
+samovar tools import --name my_concordance --type concordance --exec-path /path/to/scorer.py --pytest
+```
+
+Select it with `concordance: my_concordance` in the prepare input YAML. The report reads the choice and seed from the generated run configuration, including its shared `config_annotation2iss.yaml` snapshot. The internal `score_concordance(left, right, config)` dispatch aligns and validates sample-indexed distance matrices before calling `score(left, right, config)` on the imported Python module. Config includes stage, metric, taxonomy, rank, basis, normalization and both profile identities/metadata.
+
+The returned dict contains `method`, `version`, `statistic`, `pvalue`, `n_samples`, `seed`, `permutations`, `status`, `reason`. A defined statistic must be finite; pvalue may be absent as a value (`None`) or within [0,1]. An undefined comparison supplies status/reason instead of a fake zero. The sample count must match the aligned matrices; additional fields are retained in the numeric JSON output. Contract import validates this schema without imposing Mantel-specific results.
+
+Mantel requires at least three shared samples, nonconstant distances and a positive integer permutation count. Other scorers may work with two samples. Technical errors or invalid scorer output remain explicit errors. Composition, matrices, coordinates and scorer provenance can be rebuilt from final artifacts without ground truth.
