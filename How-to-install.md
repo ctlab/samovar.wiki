@@ -464,4 +464,9 @@ After editing config, re-run `samovar generate` / `prepare` / `exec` so scripts 
 | wgsim / samtools | no | bioconda, or ART sidecar |
 | R / samovaR | no | `./install.sh R-package` |
 | Kraken2, Kaiju | with `full`; import/install via `ask` | `./install.sh Kraken2` / `./install.sh Kaiju` |
+| Sylph | with `full`; import/install via `full ask` | `./install.sh Sylph` (profiler/sketch sidecar) |
 | MetaPhlAn, other annotators | no | import through `full ask` |
+
+### Sylph (sample-level profiler)
+
+`./install.sh Sylph` installs the native executable in a managed sidecar and registers it as `profiler`; `full` includes it and `full ask` offers it. Build a genome sketch with `samovar build --type sylph`; reference data is a separate step. See [Sample profiles](Sample-profiles#sylph-profiling-and-genome-sketch-databases-01412).

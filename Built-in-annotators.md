@@ -113,3 +113,7 @@ Database and custom-tool imports are described in [Custom-tools-import](Custom-t
 ## MetaPhlAn sample-level profiling
 
 The `profiler` contract offers native MetaPhlAn profiles alongside the legacy per-read route. Registrations are not migrated automatically. See [Sample profiles](Sample-profiles) for import, local test DB building, mixed/profile-only runs, regeneration and profile correction.
+
+## Sylph sample-level profiling
+
+`./install.sh Sylph` installs the native profiler and sketch builder. Its `profiler` registration enables `--sylph-test "sylph DB"`; output is a sample-level organism-abundance profile, without per-read assignments. Build a local NCBI-mapped sketch with `samovar build --type sylph`, or supply an explicitly mapped index. See [Sample profiles](Sample-profiles#sylph-profiling-and-genome-sketch-databases-01412) for configuration, database layout, regeneration and reporting.

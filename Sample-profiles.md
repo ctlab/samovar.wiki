@@ -2,7 +2,7 @@
 
 Introduced in SAMOVAR 0.14.1 (development branch `0.14+`).
 
-The `profiler` stage contract accepts FASTQ (`-i`, optional `-I`), registered database (`-d`), threads (`-t`) and output (`-o`). It writes a `taxid` × `N_<sample>` CSV plus `<output>.profile.json`. It never fabricates read assignments. The native MetaPhlAn adapter translates this contract to the installed MetaPhlAn CLI. Existing per-read MetaPhlAn registrations stay unchanged.
+The `profiler` stage contract accepts FASTQ (`-i`, optional `-I`), registered database (`-d`), threads (`-t`) and output (`-o`). It writes a `taxid` × `N_<sample>` CSV plus `<output>.profile.json`. It never fabricates read assignments. The native MetaPhlAn and Sylph adapters translate this contract to the installed MetaPhlAn CLI. Existing per-read MetaPhlAn registrations stay unchanged.
 
 Register and validate a profiler through the existing import path:
 
@@ -77,6 +77,49 @@ The canonical CSV has `taxid,N_sample` columns even when empty. `.profiles.json`
 
 Read-level truth remains separate. An explicit `profile_truth` supplies sample-level GT; otherwise actual per-read truth or simulator headers are aggregated. Missing GT is not interpreted as an empty community.
 
+
+## Sylph profiling and genome sketch databases (0.14.12)
+
+Install the native profiler/sketch builder with `./install.sh Sylph`. It uses a managed conda sidecar and records `tools.sylph` in the main config. `./install.sh full` includes it; `./install.sh full ask` offers import or installation. No reference database is downloaded by installation.
+
+Build a database from nucleotide genomes through the same genome discovery/taxid resolver used by other builders:
+
+```yaml
+# sylph-genomes.yaml
+input_dir:
+  - /path/to/genomes
+compression: 100
+```
+
+```bash
+samovar build --type sylph --config_path sylph-genomes.yaml \
+  --db_path /path/to/databases/sylph/local --index local --threads 2
+samovar tools import --name sylph --type profiler --exec-path /path/to/sylph \
+  --db-path /path/to/databases/sylph/local --pytest
+samovar prepare --input_dir reads --output_dir RUN --sylph-test 'sylph local'
+samovar exec --directory RUN
+```
+
+`--index` registers the database in `databases.sylph`. Genome filenames/catalog entries must resolve to positive NCBI taxids; unresolved assemblies fail clearly. Proteomes are not sketched. The builder writes `genomes.syldb`, `genomes.syldb.taxonomy.tsv` (`Genome_file`, `taxid`), and `sylph.manifest.json` with source paths, taxids and compression. It sketches whole genome FASTAs, not individual contigs. The adapter inherits the recorded compression for read sketching unless native `-c` is explicitly supplied. The default builder compression is 200.
+
+An equivalent explicit prepare selection is:
+
+```yaml
+annotators:
+  - run_name: sylph_ref
+    type: sylph
+    cmd: sylph
+    db_path: /path/to/databases/sylph/local
+    output_level: profile
+profile_corrector: profile_ratio
+```
+
+Native `sylph profile` accepts SE and PE FASTQ; configured threads are forwarded with `-t`. It retains the original TSV as `<output>.raw`. The common profile loader aggregates genomes by their explicit taxid and preserves the canonical sample identity. `Taxonomic_abundance` becomes percent, organism basis, original taxid rank and classified normalization; it is not a read-count table. Quantitative stages project these genome IDs (which may be strain IDs) to species through the existing taxonomy code. Regeneration applies the existing reference-length conversion, and correction, benchmark and MultiQC consume the existing typed profile contract. An empty/no-hit profile remains an explicit empty sample. Native execution failures and missing taxonomy mappings remain errors.
+
+Sylph output does not contain NCBI taxids. A database supplied outside this builder needs an exact `<index>.taxonomy.tsv` mapping of its native `Genome_file` values to NCBI taxids. A directory must contain exactly one `.syldb`/`.syl2db`, or supply the selected index file. Official GTDB databases and sylph-tax lineage labels alone do not establish that NCBI mapping: SAMOVAR never invents IDs or silently treats GTDB names as NCBI taxonomy. Provide a verified mapping for quantitative NCBI regeneration/benchmarking.
+
+See the [Sylph cookbook](https://sylph-docs.github.io/sylph-cookbook/), [output semantics](https://sylph-docs.github.io/Output-format/) and [sylph-tax reference](https://sylph-docs.github.io/sylph-tax-commands/). The bundled citation is Shaw & Yu, DOI [10.1038/s41587-024-02412-y](https://doi.org/10.1038/s41587-024-02412-y).
+
 ## Regeneration and correction
 
 Organism abundance becomes read abundance using weights proportional to abundance × selected reference length. The inverse divides by length. This is an approximation tied to selected references, recorded in `initial_abundance/.profile_conversion.json`; selected reference paths, lengths and file identity are recorded in `genomes/.profile_references.json` and reused during regeneration. Changed selected reference files require rebuilding dependent profiles. Unknown unassigned genome lengths prevent basis conversion instead of silently redistributing that mass.
@@ -101,7 +144,7 @@ It writes one `profile_joint` table into `reprofiled_profiles/`, with source-pro
 - Missing/extra profiler identities or changed database paths, taxonomy, abundance basis or incompatible rank/normalization fail explicitly and require retraining. Equivalent fraction/percent/count units are accepted. `profile_ratio` models and unknown joint-model versions/schemas/policies cannot be loaded as joint models.
 - Fitting uses only regenerated `reference_truth`; initial `profile_truth` affects the independent benchmark, never training. Saved application needs only the initial typed profiles and `config["profile_model"]`, without regenerated GT or refitting. Normal pipeline resume skips completed correction checkpoints and preserves the model.
 
-Reverse binning and new profiler integrations remain separate follow-ups, including Sylph and Kraken/Bracken reverse binning.
+Reverse binning and further profiler integrations remain separate follow-ups, including Kraken/Bracken reverse binning.
 
 ## Benchmark and resume
 
