@@ -30,6 +30,13 @@ python3 -m pip install -e .
 
 `install.sh` writes `~/.config/samovar/config.json` (and a copy at `build/config.json`) with the repo root, Python path, NCBI email, and tools found on `$PATH`. After that, `samovar` can be run from any directory.
 
+`SAMOVAR_CONFIG=/path/to/config.json` selects an exclusive install configuration.
+If the explicit file is missing, application commands fail before sourcing an
+environment or launching a tool; they never fall back to the shared install
+config. To create a new configuration, use
+`SAMOVAR_CONFIG=/path/to/config.json ./install.sh` first. Top-level `help` and
+`--version` remain available without a configuration.
+
 It prompts for an NCBI Entrez email (genome downloads). In CI the default is `test@samovar.com`. Override with `NCBI_EMAIL=you@institution.edu`.
 
 After a successful install you get a **required vs optional** tool table. Re-print it any time:
