@@ -17,6 +17,27 @@ IDs must start with an ASCII letter/digit and contain only ASCII letters/digits,
 
 Earlier versions could generate zero-based/named samples while expecting `1...N`, then fail with MissingOutputException. Recreate the generate config with 0.14.3 to recover an affected run; do not rename samples to disguise the mismatch. The lower-level ISS adapter still accepts the existing Phyloseq-style table normalization.
 
+Since **0.14.17**, `--total_reads` distributes the requested fragment budget
+before rounding, using the common profile allocator. A plain CSV contains
+nonnegative read weights: counts, fractions such as `0.2,0.8`, and percentages
+such as `20,80` give the same allocation. No organism-abundance semantics are
+inferred from the values. Largest-remainder rounding preserves the requested
+total and rare taxa when the budget permits. Each paired-end fragment produces
+one R1 and one R2 record. Zero samples fail explicitly; negative, non-finite or
+nonnumeric values are rejected rather than silently dropped.
+
+For explicitly typed abundance, put the existing metadata sidecar beside the
+CSV, for example `profile.csv.profile.json` containing
+`{"unit":"percent","basis":"organisms"}`. ISS uses the shared profile loader
+and weights organism abundance by the lengths of the actual selected genomes
+exactly once. Equal organism abundance on 12 kb and 24 kb references yields
+20 and 40 fragments at a budget of 60. Missing reference lengths, presence-only
+input or incompatible taxonomy fail explicitly. The output's
+`.profile_conversion.json` records the original metadata and conversion,
+including selected lengths when applicable. The CAMISIM conversion path is
+unchanged. Lower-level calls without a fragment budget accept only integer
+read counts.
+
 ## ISS CPU allocation
 
 Use `samovar generate --cores N` (or `--threads N`) for initial generation and `samovar prepare --cores N` for regenerated reads. Both Snakemake generation rules reserve these threads and pass the actual scheduler allocation to ISS as `--cpus`; a lower Snakemake core limit also lowers the ISS worker count. Very small read budgets can use fewer workers to avoid the ISS chunk/stitch failure. Samples are processed by the existing pooled generation path; CPU allocation does not promise linear speedup.
