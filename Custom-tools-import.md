@@ -675,6 +675,43 @@ Post-processing still writes the SAMOVAR annotation table to `-o`. MetaX fractio
 
 `--type profiler` (`profiling`) registers the sample-level contract: FASTQ and DB in, `taxid` × `N_<sample>` plus metadata out, without per-read assignments. It has a shipped constant-profile baseline and an import `--pytest` contract test. The native MetaPhlAn adapter, profile inputs/GT, and correction are described in [Sample profiles](Sample-profiles). Existing annotator registrations retain their behavior.
 
+### External wrappers without changing the native program
+
+A wrapper can implement `-i R1 [-I R2] -d DB -o PROFILE -t THREADS`
+around an unchanged program. It writes a one-sample `taxid,N_sample` CSV and
+`PROFILE.profile.json`; SAMOVAR validates both, supplies the actual sample/run
+identity, and uses the existing profile stages and MultiQC. No new native
+adapter or tool name in SAMOVAR source is required. A `.py` wrapper is resolved
+from the install config and launched with the configured SAMOVAR Python in
+both `import --pytest` and the pipeline, even without executable permission or
+a shebang. Other executable wrappers run directly.
+
+The reference script `tests/data/kraken2_profile_wrapper.py` in the checkout
+wraps the installed Kraken2. It resolves Kraken2 from the active install config,
+uses its unchanged `--report` CLI, and parses the third (direct-count) report
+column. It does not use the per-read `--output` as a profile or sum nested clade
+counts. Unclassified counts retain taxid `0`; metadata declares `counts`,
+`reads`, `ncbi`, `rank=taxid`, `normalization=all`. Temporary native reports live
+in `.tmp` beside the output and are removed after success or failure.
+
+```bash
+samovar tools import --name kraken_profile --type profiler \
+  --exec-path /absolute/path/to/kraken2_profile_wrapper.py \
+  --db-path /path/to/kraken2-db --pytest
+samovar prepare --input_dir reads --output_dir RUN \
+  --custom-test 'kraken_profile /path/to/kraken2-db'
+samovar exec --output_dir RUN
+samovar multiqc --output_dir RUN
+```
+
+The same selection can use a named `annotators` YAML entry with
+`type: kraken_profile`, `cmd: kraken_profile`, `run_name` and `db_path`;
+the registered `profiler` type selects profile output automatically.
+An empty FASTQ produces a typed empty profile. Nonempty reads with no hits
+retain their unclassified counts. A missing/malformed native report or failed
+Kraken2 process is an error, rather than a successful empty profile. This is a
+direct-count wrapper, not a Bracken estimator or reverse-binning implementation.
+
 ## Native KMCP import
 
 Import a native KMCP executable as `annotator` (its basename must be `kmcp`). SAMOVAR applies the built-in search/profile-binning adapter, including during the existing annotator contract pytest:
