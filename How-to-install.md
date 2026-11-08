@@ -471,6 +471,7 @@ After editing config, re-run `samovar generate` / `prepare` / `exec` so scripts 
 | wgsim / samtools | no | bioconda, or ART sidecar |
 | R / samovaR | no | `./install.sh R-package` |
 | Kraken2, Kaiju | with `full`; import/install via `ask` | `./install.sh Kraken2` / `./install.sh Kaiju` |
+| Phanta | with `full`; import/install via `full ask` | `./install.sh Phanta` (native source, reference DB separate) |
 | Bracken | with `full`; import/install via `full ask` | `./install.sh Bracken` (uses configured Kraken2) |
 | mOTUs3 | with `full`; import/install via `full ask` | `./install.sh mOTUs3` (version 3.1.0, marker DB separate) |
 | KMCP | with `full`; import/install via `full ask` | `./install.sh KMCP` (native annotator and index builder) |
@@ -492,3 +493,10 @@ After editing config, re-run `samovar generate` / `prepare` / `exec` so scripts 
 ### mOTUs3 (sample-level profiler)
 
 `./install.sh mOTUs3` installs pinned mOTUs 3.1.0 with BWA/samtools and registers its executable as `profiler`; `full` includes it and `full ask` offers it. Download/register the official marker database separately. See [mOTUs3 profiles, database layout and import contract](Sample-profiles#motus3-independent-profiles-01415).
+
+
+### Phanta (sample-level profiler)
+
+`./install.sh Phanta` installs native source revision `ecbfcf9fbf874072ec6069913291991cbec6bab3`, verified by SHA256, and registers `run_phanta.py` as a `profiler`. `full` includes it and `full ask` offers it. Kraken2 and Bracken dependencies use the existing installer. If the configured Kraken2 cannot generate `--report-minimizer-data`, a compatible helper is installed in the managed Phanta sidecar and registered as `phanta-kraken2`; the general Kraken2 registration is preserved. Python and Snakemake remain the configured SAMOVAR runtime.
+
+The reference database is separate and is not downloaded automatically by this option. See [Phanta profiles and required database files](Sample-profiles#phanta-species-profiles). Source archives are checksum-verified before publication; unavailable offline sources produce an explicit error.

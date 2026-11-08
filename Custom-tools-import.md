@@ -741,3 +741,19 @@ Retain the genome config and its source files when sharing this recipe, or embed
 ## Native mOTUs3 profiler
 
 Import native mOTUs 3.1.0 with `--type profiler --name motus --exec-path /absolute/path/to/motus --tool-version 3.1.0 --db-path /absolute/path/to/motus-db --pytest`. The existing profiler contract runs through the production mOTUs adapter and checks typed profile/report round-trip. BWA and samtools are config-resolved companions; independently configured programs are preserved during installation. See [mOTUs3 profiles and the official database bundle](Sample-profiles#motus3-independent-profiles-01415).
+
+
+## Native Phanta profiler
+
+Install with `./install.sh Phanta`, or import an existing complete native checkout (including `Snakefile`, `config.yaml` and `pipeline_scripts`):
+
+```bash
+samovar tools import --name phanta --type profiler \
+  --exec-path /absolute/path/to/phanta/run_phanta.py \
+  --db-path /absolute/path/to/phanta-db --pytest
+samovar prepare --input_dir reads --output_dir RUN \
+  --phanta-test 'phanta /absolute/path/to/phanta-db'
+samovar exec --output_dir RUN
+```
+
+The import pytest uses the production adapter and configured native companions. Its short unmapped contract library validates the typed empty case; an independent real integration is needed to verify positive assignments and correction. See [Phanta species profiles](Sample-profiles#phanta-species-profiles) for database requirements, native flags and unresolved taxonomy handling.

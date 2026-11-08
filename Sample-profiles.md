@@ -280,3 +280,32 @@ Profiles use the existing `Annotation`, regeneration, `profile_ratio`/`profile_j
 For an existing native installation, use `samovar tools import --type profiler --name motus --exec-path /absolute/path/to/motus --db-path /absolute/path/to/motus-db --pytest`. The same profiler contract checks execution, typed output and report round-trip through this production adapter. BWA and samtools can be independently registered; companion discovery also recognises binaries beside imported mOTUs.
 
 See the [official mOTUs3 profiling documentation](https://github.com/motu-tool/mOTUs/wiki/Profile-one-sample) and [mOTUs3 paper](https://doi.org/10.1186/s40168-022-01410-z), registered in SAMOVAR's citation catalogue.
+
+
+## Phanta species profiles
+
+`./install.sh Phanta` installs the pinned [native Phanta workflow](https://github.com/bhattlab/phanta) as a `profiler`. Its final species abundance includes minimizer/coverage filtering, Bracken estimation and genome-length correction. The intermediate Kraken2 read assignments are not final Phanta assignments, so this integration does not expose Phanta as a per-read annotator.
+
+```yaml
+annotators:
+  - type: phanta
+    cmd: phanta
+    run_name: phanta_reference
+    db_path: /path/to/phanta-db
+    extra: "--read-length 150"
+profile_corrector: profile_ratio
+```
+
+Alternatively select the registered tool with `--phanta-test 'phanta /path/to/phanta-db'`. The existing profiler contract handles SE and PE libraries, including separate SE and PE samples in one SAMOVAR run. Initial and regenerated profiles retain the same tool/database identity and feed the existing correction, benchmark and MultiQC paths.
+
+The adapter executes the native per-sample Snakemake target `classification/sample.krak.report.filtered.bracken.scaled`; its `rel_taxon_abundance` is the native final relative organism abundance. SAMOVAR imports it as `fraction`, `organisms`, `species`, `classified`, retaining the complete native table and settings. The native intermediate reads/counts are not treated as organism abundance. Unassigned organism mass cannot be inferred from unclassified read counts.
+
+A database must contain Kraken2 `hash.k2d`, `opts.k2d`, `taxo.k2d`, `inspect.out`, `taxonomy/nodes.dmp`, `taxonomy/names.dmp`, `library/species_genome_size.txt` and a matching Bracken `database<N>mers.kmer_distrib`. A unique distribution selects its read length automatically; otherwise choose `--read-length` (default 150). Use an official [Phanta database bundle](https://github.com/bhattlab/phanta/blob/main/databases.md) or a complete native custom database. An ordinary Kraken2 index alone is insufficient. The catalog provides the optional `phanta/default/1.01` download recipe; installation does not download this large reference bundle. There is no separate SAMOVAR Phanta database builder in this integration.
+
+Native IDs can belong to Phanta's extended taxonomy. A taxid is accepted as NCBI only when its native species name also matches the configured NCBI scientific name. Unresolved or colliding IDs remain `unmapped:phanta:<native-id>` with original names/IDs in metadata. Quantitative regeneration requiring unresolved references fails explicitly instead of inventing NCBI IDs.
+
+Scientific options in `extra` are `--confidence-threshold`, `--filter-thresh`, `--read-length`, and `--cov-thresh-{bacterial,viral,arc,euk}` / `--minimizer-thresh-{bacterial,viral,arc,euk}`. They populate the native Phanta config; resource counts come from SAMOVAR. All executables, including Python and Snakemake, resolve from the main install config. A configured Phanta-specific Kraken2 helper is preferred when the general Kraken2 lacks minimizer-report support.
+
+Native sources remain unchanged. A temporary copy of `pipeline_scripts/scale_bracken.py` fixes the native pandas join by reading genome-size species IDs as strings; this compatibility adjustment is recorded in profile metadata. A native minimizer report with no assigned species yields a typed empty species profile before the upstream empty-species pandas failure. Malformed reports, missing database files/programs and failed native commands remain errors. Temporary workflow data stays in `.tmp/phanta/` beside the profile and is cleaned on success or failure.
+
+Local validation on 2026-11-08 used a small existing NCBI Bracken index augmented with native Phanta inspect/genome-size metadata. Real SE and PE samples completed import pytest, initial profiling, ISS regeneration, native profiling, profile-ratio correction, benchmark, MultiQC and resume. Both expected species were recovered. The test used a lowered bacterial coverage threshold for its small library; the full official Phanta reference database and its accuracy were not tested.
