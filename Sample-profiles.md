@@ -75,7 +75,42 @@ Metadata distinguishes `counts`, `fraction`, `percent`, and `binary`; abundance 
 
 The canonical CSV has `taxid,N_sample` columns even when empty. `.profiles.json` stores identities and metadata beside exported profile directories. A single CSV/TSV export has a `.profile.json` sidecar; typed CAMI exports preserve identity, basis and other metadata in the same sidecar convention. `samovar convert --from metaphlan --to abundance` reads native profiles; native MetaPhlAn is input-only.
 
-Read-level truth remains separate. An explicit `profile_truth` supplies sample-level GT; otherwise actual per-read truth or simulator headers are aggregated. Missing GT is not interpreted as an empty community.
+Three ground-truth inputs are equal. Genome-based per-read taxids in FASTQ or FASTA headers (`taxid:` or `kraken:taxid|`) are the default and preferred source. They fill the per-read `true` column and are counted into a sample profile (`ground_truth` = `reads`).
+
+`--initial-ground-truth-table` is an explicit seq→taxid table. When it is set, initial combine takes `true` from that table. A row matches the read id exactly, after removing a trailing `/1` or `/2`, or as a prefix of at least four characters. With FASTQ, the same table is also scored as a sample profile (`ground_truth` = `per-read-table`). Header taxids stay a separate profile source. They do not fill unmatched reads, and the table does not replace them. A sample whose reads do not match the table has an all-zero abundance column, so its L1 and Bray–Curtis stay undefined (`empty abundance has no quantitative composition`). If no read id matches, scoring stops and names the table and the read folder. Without FASTQ and without a per-read combine, prepare rejects the table and names its path. A missing file is an error in every run.
+
+`profile_truth` is the sample-level abundance or presence gold. It scores profiles of read annotators and supplied profilers. It does not create per-read labels and does not replace `reads` or `per-read-table`. `kind: presence` reports presence metrics only; L1 and Bray–Curtis stay undefined. Several sources produce separate rows in `profile_quality_scores.csv` and the MultiQC table, named by `ground_truth` (`reads`, `per-read-table`, or `profile_truth`). Removing one source does not substitute another. Missing GT is not interpreted as an empty community.
+
+Benchmark-only imported profiles do not need reads, annotators, or databases. `input_dir` belongs inside the YAML when it is used; `--input_config` and `--input_dir` cannot be combined. Use `--endpoint viz_initial`.
+
+```bash
+printf 'taxid,N_A,N_B\n562,60,40\n4932,40,60\n' > pred.csv
+printf 'taxid,N_A,N_B\n562,1,1\n4932,1,0\n' > truth.csv
+cat > cfg.yaml <<EOF
+profile_inputs:
+  external_profile:
+    path: $PWD/pred.csv
+    kind: abundance
+    unit: percent
+    basis: organisms
+    taxonomy: ncbi
+    rank: species
+    normalization: classified
+profile_truth:
+  path: $PWD/truth.csv
+  kind: presence
+  unit: binary
+  basis: presence
+  taxonomy: ncbi
+  rank: species
+  normalization: classified
+profile_corrector: none
+EOF
+samovar prepare --input_config cfg.yaml --output_dir "$PWD/out" --endpoint viz_initial --cores 1
+samovar exec --output_dir "$PWD/out"
+```
+
+`prepare` and `exec` exit 0. Scores are `out/initial_annotations_plots/profile_quality_scores.csv`, with `ground_truth` `profile_truth`. Sample A has F1 1.0 (both taxa present in the prediction and the gold). Sample B has F1 0.667 (taxid 562 present, 4932 predicted but absent from the gold). `l1_norm` and `bray_curtis` are empty; the reason is `presence gold standard; quantitative metrics not defined`. Profiles are under `out/initial_profiles/`. `viz_initial` is the finished checkpoint.
 
 
 
