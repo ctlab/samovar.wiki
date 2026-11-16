@@ -114,10 +114,12 @@ samovar tools import -n kaiju --exec kaiju --type annotator
 samovar tools import -n nanosim --env conda --exec simulator.py \
   --exec-path "$SAMOVAR_ROOT/.cache/samovar/envs/nanosim" --type meta
 
-# Your own annotator script
-samovar tools import -n myclf --exec-path /scratch/myclf.py --type annotator
+# Your own annotator script. It is executed as a program, so it must be executable.
 chmod +x /scratch/myclf.py
+samovar tools import -n myclf --exec-path /scratch/myclf.py --type annotator
 ```
+
+Import of an annotator that is not executable prints a warning naming the file. Exec then stops with `Permission denied` and that path, instead of an empty log.
 
 Then:
 
@@ -511,6 +513,8 @@ def score(inputs: List[Path], output_dir: Path, config: dict) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "ok.txt").write_text("\n".join(str(p) for p in inputs))
 ```
+
+A repeat package copies numeric rows from `$out_dir/{name}_scores/scores.csv` into `summary/results_long.csv` and `summary/statistics.csv`. Columns are `metric`, `value`, and optional `sample_id` (or `sample`), `run_name`, `phase`, `truth_source`. Other files in that directory stay in the child run. A failed repeat is omitted.
 
 Alternatively `visualize(...)` or `class Scorer` with `score` / `run`. Use `if __name__ == "__main__"` so import does not run a CLI.
 

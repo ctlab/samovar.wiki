@@ -132,27 +132,12 @@ YAML; verify their actual regenerated FASTQs. Default generation can distribute
 the supplied genome pool across samples; it does not promise every taxon in
 every sample.
 
-Validation includes independent subagents receiving human Toy/phage requests
-and an installed bundle without the existing example scripts. Toy and both
-phage-community smoke runs completed real ISS generation, Kraken2/Kaiju
-annotation, model training, scoring and MultiQC; ordinary resume preserved
-biological/model outputs. Missing phage references were built through SAMOVAR.
-The trial exposed unsupported exact regeneration depth with concat_weighted,
-which is now disclosed rather than counted as a scientific pass. A stopped
-profile trial also caught ambiguous wording about an ensemble; the profile now
-names random_forest explicitly. These are real agent-driven CLI checks, not
-proof for every model, simulator or native IDE UI. Installer tests remain
-separate evidence. See `Agents/README.md` for scope and limitations.
-`Agents/skill-and-hook-testing/` is Git-ignored local working data.
-
-SAMOVAR 0.14.3 fixes the ISS abundance sample-label mismatch (#886): literal
-`N_<sample>` identities now agree with Snakemake targets. The generate skill
-explains validation and retains a warning for older installations. Do not
+Literal `N_<sample>` identities agree with the files the pipeline expects. Do not
 silently rename samples; see [generation](Metagenome-(re‐)generation).
 
-Since SAMOVAR **0.13.2**, `sort_reads` publishes a closed sorted FASTQ atomically
-inside the run, replacing its symlink or hardlink directory entry without
-rewriting the external source (#887 fixed). This covers paired/single-end and
+`sort_reads` publishes a closed sorted FASTQ atomically inside the run, replacing
+its symlink or hardlink directory entry without rewriting the external source.
+This covers paired/single-end and
 plain/gzip reads, including read-only source files and shared inputs. Staging
 uses the run directory's `.tmp` and is cleaned after success or failure; writable
 space is required inside the run. Validation errors leave the previous files

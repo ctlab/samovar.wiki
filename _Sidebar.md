@@ -13,6 +13,7 @@
 * [Metagenome (re-)generation](Metagenome-(re‐)generation)
 * [Annotation export](Annotation-export)
 * [How we score](How-we-score)
+* [Benchmark](Benchmark)
 * [Reprofiling](Reprofiling)
 * [Oversampling for ML](Overampling-for-ML)
 * [Assembly-based annotation](Assembly-based-annotation)

@@ -204,4 +204,4 @@ A successful assembler run without contigs produces an empty FASTA, as with Mega
 
 CoverM and CheckM2 do not produce per-read taxIDs, and GTDB-Tk classifies MAGs rather than reads. The final two Python stages roll MAG counts up to taxa and assign reads through their primary MAG hit.
 
-For local contract tests, the nested slots also have identity implementations. They let the outer assembly annotator run without the full toolchain and should be treated as debugging helpers, not biological methods.
+The nested slots also have identity implementations. They let the outer assembly annotator run without the full toolchain. Treat them as stand-ins, not biological methods.

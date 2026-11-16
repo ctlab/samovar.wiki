@@ -158,6 +158,6 @@ The database path is a bundle containing `index/` (native KMCP index including `
 
 The native binary is resolved from the install config. SAMOVAR threads (`-t`) are translated to native `-j` for both subcommands. Native flags can be passed as `--search-flags=-w --profile-flags='-m 1'`; these are permissive settings for small fixtures, not general accuracy defaults. Adapter-owned I/O, database, identifier and resource flags cannot be overridden. Commands and native output go to the stage log; `<output>.kmcp.json` retains the actual native version, commands and record counts after ingestion. Intermediate search/profile files are cleaned from the adjacent `.tmp/kmcp/` workspace. Combined annotation uses the ordinary custom-annotator ingestion route and preserves explicit sample identity even for run names containing underscores.
 
-The legacy `--no-incremental-annotations` batch combiner still infers sample names from filenames; run names containing underscores can corrupt sample identity in that mode (follow-up #901). The default incremental path passes sample IDs explicitly.
+The legacy `--no-incremental-annotations` batch combiner still infers sample names from filenames; run names containing underscores can corrupt sample identity in that mode. The default incremental path passes sample IDs explicitly.
 
 See [KMCP documentation](https://bioinf.shenwei.me/kmcp/) and the [KMCP paper](https://doi.org/10.1093/bioinformatics/btac845). The citation is included in SAMOVAR's citation registry.

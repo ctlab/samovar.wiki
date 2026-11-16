@@ -141,4 +141,4 @@ Pipeline scratch files live in `.tmp/` under the relevant stage output directory
 
 Annotation lock files stay under `.tmp/locks/` while a stage can have concurrent writers. They must not be individually unlinked while another process may be waiting on the lock. Use `samovar exec --output_dir RUN --cleanup-tmp` to clean scratch after a successful run; do not run cleanup concurrently with another writer to the same run. Existing cleanup also recognizes legacy `.iss_full/`, `.combine_tmp/` and ISS temporary fragments.
 
-Logs, provenance, checkpoints, abundance selections, and `.annotation.csv.tools` sidecars are retained: they support diagnosis and resume and are not disposable scratch. Existing debug subsets such as `head1000` are not deleted by filename patterns; existing run outputs are not migrated automatically.
+Logs, provenance, checkpoints, abundance selections, and `.annotation.csv.tools` sidecars are retained: they support resume and are not disposable scratch. Existing run files are not deleted by name and are not migrated automatically.

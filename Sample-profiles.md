@@ -159,7 +159,7 @@ profile_corrector: profile_ratio
 
 Kraken2 report/read output and `<profile>.bracken.tsv` are retained. The shared loader reads `taxonomy_id` and `new_est_reads`, preserving canonical sample/tool/database identity and declaring NCBI species **read counts**, classified normalization. It does not use rounded `fraction_total_reads` as organism abundance. Per-read assignments are not inferred from the Bracken profile. Unknown/unclassified mass is not asserted to be zero; raw Kraken2 counts remain available for inspection.
 
-Genuinely empty or unmapped samples and samples with no species meeting the threshold produce an explicit empty profile. Native estimator failures, malformed reports and missing DB files remain errors. Existing regeneration, `profile_ratio`/`profile_joint`, quantitative/presence benchmarking and MultiQC consume this same typed contract. Mixed runs may also retain a separately named per-read Kraken2 annotator. Reverse profile→binning is separate work (#172/#189).
+Genuinely empty or unmapped samples and samples with no species meeting the threshold produce an explicit empty profile. Native estimator failures, malformed reports and missing DB files remain errors. Existing regeneration, `profile_ratio`/`profile_joint`, quantitative/presence benchmarking and MultiQC consume this same typed contract. Mixed runs may also retain a separately named per-read Kraken2 annotator.
 
 Native semantics and database requirements follow the [Bracken manual](https://ccb.jhu.edu/software/bracken/index.shtml?t=manual). Cite [Lu et al., 2017](https://doi.org/10.7717/peerj-cs.104) and Kraken2; both are included in SAMOVAR's citation registry.
 
@@ -209,6 +209,8 @@ See the [Sylph cookbook](https://sylph-docs.github.io/sylph-cookbook/), [output 
 
 Organism abundance becomes read abundance using weights proportional to abundance × selected reference length. The inverse divides by length. This is an approximation tied to selected references, recorded in `initial_abundance/.profile_conversion.json`; selected reference paths, lengths and file identity are recorded in `genomes/.profile_references.json` and reused during regeneration. Changed selected reference files require rebuilding dependent profiles. Unknown unassigned genome lengths prevent basis conversion instead of silently redistributing that mass.
 
+If you do not set `profile_references`, prepare fills it from the FASTA files `generate` already selected, including `host_genome`. The file name is the taxid (`9606.fna`). A map you pass in `--input_config` is kept. The run `genomes/` directory can stay empty; lengths are read from those original files. Two FASTA files for one taxid are not chosen for you.
+
 The existing table and read generation stages consume compiled read counts. At the native CAMISIM boundary these are converted back to organism weights because CAMISIM already applies genome length; its ISS/table mode keeps read weights.
 
 `profile_ratio` uses the existing `export(annotation, dest, config)` interface. On regenerated samples it estimates, for each tool and taxon, sum(true fraction) / sum(predicted fraction). It applies the saved independent factors to initial profiles, preserves observed assigned mass, and saves `reprofiled_profiles/profile_ratio.json`. Confirmed false positives receive zero; unseen taxa retain factor one; a missing predicted taxon is not invented. Model application checks profile/database/units semantics. Initial truth is used only for independent evaluation. `profile_corrector: none` copies original profiles.
@@ -229,7 +231,7 @@ It writes one `profile_joint` table into `reprofiled_profiles/`, with source-pro
 - Missing/extra profiler identities or changed database paths, taxonomy, abundance basis or incompatible rank/normalization fail explicitly and require retraining. Equivalent fraction/percent/count units are accepted. `profile_ratio` models and unknown joint-model versions/schemas/policies cannot be loaded as joint models.
 - Fitting uses only regenerated `reference_truth`; initial `profile_truth` affects the independent benchmark, never training. Saved application needs only the initial typed profiles and `config["profile_model"]`, without regenerated GT or refitting. Normal pipeline resume skips completed correction checkpoints and preserves the model.
 
-Reverse binning and further profiler integrations remain separate follow-ups, including Kraken/Bracken reverse binning.
+This correction does not turn a profile back into per-read bins.
 
 ## Benchmark and resume
 
@@ -247,7 +249,7 @@ MultiQC displays **Raw / Regenerated / Reprofiled → Profile inventory**: one r
 
 Only final `{stage}_profiles` and `{stage}_annotations` artifacts are required, including combined annotation tables after ingestion. Report rebuilding recreates the staged profile copy from those sources; it does not annotate reads, simulate communities or retrain models. The existing profiler import `--pytest` validates this report boundary for both the shipped constant-profile baseline and native MetaPhlAn. No separate report-tool type or tool-specific HTML generator is required.
 
-The inventory describes report inputs. The following sections describe compositions, diversity and report controls implemented in #892–897 and reviewed in 0.14.11.
+The inventory describes report inputs. The following sections describe compositions, diversity and report controls.
 
 ## Rebuilding and selecting MultiQC sections
 

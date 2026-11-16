@@ -35,6 +35,7 @@ Worked examples (toy, scoring, reprofiling, logistic export, phage DBs, realisti
 |------|----------------|
 | [Metagenome (re-)generation](Metagenome-(re‐)generation) | Table regeneration (`direct` / bootstrap / VAE / CAMISIM table / …) vs simulating FASTQ; QC trimmed dirs; `--reannotation-level`. |
 | [How we score](How-we-score) | Per-read vs profile (OPAL-style) metrics, table/sample scores, feature importance, plot files. |
+| [Benchmark](Benchmark) | `--mode benchmark` stops at `viz_initial`. Repeats, summary, and the phage index example. |
 | [Reprofiling](Reprofiling) | Ensemble / forest / AdaBoost / linear; custom `--type ml`; export of `taxid_SAMOVAR`. |
 | [Oversampling for ML](Overampling-for-ML) | Python reprofiler vs samovaR table boiling. |
 | [Assembly-based annotation](Assembly-based-annotation) | MAG pipeline as an annotator. Stable `MAG_ID` (tetranucleotide homology) or `MAP_MAG_ID` (map onto the initial MAGs). |

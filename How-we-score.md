@@ -13,7 +13,9 @@ SAMOVAR scores four different parts of the pipeline. These use separate tool con
 
 SAMOVAR compares every annotator with a known true taxid per read. Truth usually comes from simulator headers, or from a `true` column in the combined annotation table.
 
-Results are written under `regenerated_annotations_plots/` for individual tools and the consensus, and under `reprofiled_annotations_plots/` for the same set plus SAMOVAR.
+Results are written under `regenerated_annotations_plots/` for individual tools and the consensus, and under `reprofiled_annotations_plots/` for the same set plus SAMOVAR. The annotator name in `quality_scores.csv` is the run name from prepare (`k2full`, `k2part`), so two databases of one tool stay distinct. The combined table still uses `taxID_<tool>_<index>`.
+
+A repeat package reads numeric rows from `{name}_scores/scores.csv` (`metric`, `value`, optional `sample_id`) into `summary/results_long.csv` and `summary/statistics.csv`. Other files that wrapper writes stay in the child directory. A failed repeat is left out.
 
 Spearman heatmaps (`spearman_correlation*`) compare tax columns, the top feature columns, and `true` when it is present. The default draws 10 000 reads from each sample and correlates them in parallel in C++ (Fisher z-mean across samples). `compare_annotations.py --spearman-full`, or `SAMOVAR_SPEARMAN_FULL=1`, uses the concatenated table instead. Initial-annotation plots skip this matrix.
 
