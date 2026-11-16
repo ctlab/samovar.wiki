@@ -12,7 +12,9 @@ An explicit endpoint at or before `viz_initial` is kept. A later endpoint, or a 
 
 `samovar prepare` on that root, with `--mode benchmark` and without a different `--repeat`, prepares every child and does not prepare a pipeline in the package root. `samovar exec` on the root runs the children one after another with the prepared core and memory budget. One failure does not stop the others; the package command then exits non-zero.
 
-`samovar multiqc` on the package root reads `summary/statistics.csv` and writes `summary/multiqc`. It does not rebuild the children and does not change checkpoints or the statistics table.
+`samovar multiqc` on the package root reads `summary/statistics.csv`, `summary/results_long.csv`, and `summary/profiles_long.csv` and writes `summary/multiqc`. It does not rebuild the children and does not change checkpoints or the statistics table.
+
+`--repeat N` also works on an existing FASTQ directory (`samovar prepare --input_dir READS --output_dir PKG --repeat 3`): each repeat draws the same number of single reads or paired fragments with replacement (`fastq-bootstrap`), keeping mate pairing and header or `--initial-ground-truth-table` taxids intact while leaving the source files untouched.
 
 The summary charts are:
 

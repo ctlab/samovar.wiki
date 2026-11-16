@@ -9,7 +9,9 @@ SAMOVAR uses three commands around one run directory:
 | `samovar exec` | Runs the prepared checkpoint window. |
 | `samovar checkup` | Checks that the artifacts required at the selected start point exist. It does not run anything. |
 
-`generate` is not a checkpoint. The default exec window is `setup_reads` through `viz_reprofiled`.
+`generate` is not a checkpoint. The default exec window is `setup_reads` through `viz_reprofiled` (`--mode full`). `--mode benchmark` (or YAML `mode: benchmark`) stops at **`viz_initial`**: initial annotations, sample profiles, uncorrected exports, scores, and the report. It does not regenerate reads, train a model, or reprofile. See [Benchmark](Benchmark) for `--mode benchmark` and `--repeat N` packages.
+
+The memory ceiling is the minimum of 85% of available RAM, a Slurm memory allocation, and a finite cgroup limit. When a Kaiju `.fmi` or Kraken2 `hash.k2d` is present, that job reserves 1.1× the file and no more than this ceiling; a reservation with no room for a second copy uses every core, while a smaller index keeps its thread cap and can run beside other jobs. The core count is the minimum of the host, CPU affinity, Slurm, and cgroup. `exec` lowers `--cores` to the CPUs visible on the execution node.
 
 `samovar prepare` and `samovar generate` check their selected tools and offer import or supported installation in a terminal, using the same [install ask](How-to-install#ask-mode) dialogue. Prepare also checks YAML and resolved generator settings. `--autoimport 1` records what it can find; `--autoimport 0` skips that. Illumina single-end FASTQ is accepted: a sample with no R2, or a hybrid library that includes single-end reads, is annotated with the single-end command of each tool.
 
@@ -119,21 +121,41 @@ An empty run directory containing only the files written by `prepare` is not a l
 
 Start-point checks are deliberately lightweight. In particular:
 
-- Ground truth for initial reads comes from `taxid:<digits>` in FASTQ headers. Without those headers, combined initial tables have no `true` column.
-- `combine_initial` and `combine_regenerated` only check that at least one `*.out` file exists. The selected parser may still reject an unsupported report format.
+- Ground truth for initial reads comes from `taxid:<digits>` (or `kraken:taxid|<digits>`) in FASTQ headers, or from `--initial-ground-truth-table` (a `seq→taxid` TSV) and `profile_truth` in `--input_config`. Without any of those sources, combined initial tables have no `true` column.
+- By default, each annotator output is ingested incrementally into `{sample}.annotation.csv`, leaving a `{sample}_{run}.ingested` marker and streaming into `combined_annotation_table.csv` at `combine_initial` / `combine_regenerated`. Pass `--no-incremental-annotations` on `samovar prepare` to keep every raw `*.out` file for one-shot directory combining.
+- A later `exec` verifies expected profile and annotator artifacts, not only `.done` files: a missing `*.profile.csv`, `*.ingested` marker, `combined_annotation_table.csv`, or `quality_scores.csv` reruns the corresponding stage.
+- `combine_initial` and `combine_regenerated` only check that at least one `*.out` or `*.ingested` file exists. The selected parser may still reject an unsupported report format.
 - `seed_genomes` has a weak start check, so a successful checkup does not prove that every required genome can be resolved.
 
 The directory names and filename patterns are part of the pipeline contract: `initial/`, `*_trimmed/`, `*_reports/`, `*_annotations/`, `*.annotation.csv`, `.regenerated_abundance/`, and `combined_annotation_table.csv`.
 
 For the surrounding stages, see [Built-in-annotators](Built-in-annotators), [Metagenome-(re‐)generation](Metagenome-(re‐)generation), [How-we-score](How-we-score), and [Reprofiling](Reprofiling). Imported stage implementations are covered in [Custom-tools-import](Custom-tools-import).
 
-## Merging runs
+## Merging, branching, applying, and archiving runs
 
 `samovar merge --mode initial --output_dir MERGED RUN_A RUN_B` combines initial artifacts and resumes at `viz_initial`; `--mode regenerated` includes regenerated artifacts and abundance and resumes at `viz_regenerated`.
 
 Samples with distinct names retain them. If any source samples collide, all source sample names receive stable prefixes in command-line order (`run1__`, `run2__`, …). Use `--prefix-runs` to request prefixes even without collisions. The same mapping is applied to FASTQ/report/annotation filenames, annotation `sample` values, and abundance `N_<sample>` columns. Read IDs are retained within each sample. Source runs are unchanged.
 
 `.log/merge.yaml` records source paths, exact sample mappings, and each source's prepare arguments loaded from Hydra. Actual artifacts determine which samples are present; Hydra alone does not enumerate files produced after prepare. Non-sample reports and logs are preserved under `.log/merge_sources/runN/` instead of colliding in sample directories. Sources must use the same annotator definitions (names, commands, databases and flags); worker counts may differ.
+
+Other run-level commands:
+
+```bash
+# Copy a run up to a checkpoint and continue with new settings
+samovar branch --start-point regenerate_tables RUN RUN_BRANCH
+
+# Apply a trained pipeline to new FASTQ samples (--full refits)
+samovar apply --input_dir NEW_FASTQ --pipeline RUN --output_dir APPLY_OUT --cores 8 --mem 16G
+
+# Pack and reproduce a run snapshot
+samovar export RUN -o run.tgz --config full
+samovar reproduce run.tgz --output_dir RERUN
+
+# Convert annotation/abundance/report formats or regenerate methods.md
+samovar convert -i RUN/initial_annotations -o counts --to abundance
+samovar methods --output_dir RUN
+```
 
 ## Temporary files
 

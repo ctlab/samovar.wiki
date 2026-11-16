@@ -49,7 +49,7 @@ samovar prepare --input_dir reads --output_dir RUN \
 
 Disabled score columns remain **NaN**, not zero. With OPAL off, this includes completeness, OPAL purity/F1, Jaccard, L1, Bray–Curtis, TP/FP/FN counts and TPR/TNR/FPR/FNR. An explicit metric list also leaves excluded columns NaN. `n_reads`, `n_taxa` and `n_sampled` remain available. Missing usable ground truth leaves quality metrics NaN in every mode.
 
-Sampling changes the score table, not training data, combined annotation CSVs or the data used for the detailed full-mode diagnostic plots. It uses the pipeline `seed`; standalone `workflow/compare_annotations.py` accepts `--seed`. The pipeline core count is passed to native Spearman; standalone visualization accepts `--threads`/`--cores`. Scalar metrics use vectorized counts.
+Sampling changes the score table, not training data, combined annotation CSVs or the data used for the detailed full-mode diagnostic plots. It uses the pipeline `seed` and core count from `samovar prepare`. Re-run visualization on an existing stage with `samovar exec --output_dir RUN --startpoint viz_initial --endpoint viz_initial --redo`. Scalar metrics use vectorized counts.
 
 The defaults keep exact core scores over all reads while avoiding extra plots and OPAL work. A 50k subset can be useful for exploration, but can miss rare taxa and change macro metrics, so it is not the default. Full-mode plots and feature-importance reports have their own cost; `--viz-full` does not disable or enable the independently configured ML/feature-importance stage.
 

@@ -182,7 +182,7 @@ read0	562	562	4	1	0.5
 - `read_id` / `seq` is the FASTQ header token without `@`, without `/1` `/2`.
 - Tax columns: `taxID` / `taxid` / `tax_*` (several allowed). Combined tables name them `taxID_<tool>_<n>[_id]`.
 - Feature columns: everything else except `classified` / `taxa` / Kraken `k-mer` maps (those maps are dropped and never loaded). Combined tables name them `feat_<tool>_<n>[_id]`. The extra `id` postfix is the column name (`AA`, `length`, …) and may be empty when a tool emits a single unnamed feature.
-- A Feature extractor (`--type feature`, alias of `annotator`; multi-agent name `seq2feature`) is the same CLI: filtered FASTQ in, table of read IDs + features out. Builtin `kmer2` (`python -m samovar.kmer2`) writes 16 ACGT dinucleotide counts (`AA`…`TT`).
+- A Feature extractor (`--type feature`, alias of `annotator`; multi-agent name `seq2feature`) is the same CLI: filtered FASTQ in, table of read IDs + features out. Built-in `kmer2` (`samovar prepare --kmer2-test "kmer2 ."`) writes 16 ACGT dinucleotide counts (`AA`…`TT`) without a separate import step.
 - Native Kraken length becomes `feat_<tool>_<n>_length` (the legacy combined `length` column is still filled from the first such value).
 - Empty `-o` is allowed (zero reads).
 - Snakemake names native files `{sample}_{run}.{tool}.out` and imported scripts `{sample}_{run}.custom_{name}.out`.
@@ -196,8 +196,7 @@ Exit `0` on success even if every read is unclassified (empty file) or the extra
 Native names (`kraken2`, `kaiju`, `metaphlan`, …) keep their own CLIs; import only records the binary path. Do not import those under a new `--name` if you still pass `--kaiju-test "kaiju …"` — the type is taken from the command basename.
 
 ```bash
-samovar tools import -n kmer2 --exec-path "$(python -c 'import samovar.kmer2,inspect; print(inspect.getfile(samovar.kmer2))')" --type feature
-samovar prepare --output_dir RUN --kmer2 kmer2 --kraken2-test "kraken2 toy"
+samovar prepare --output_dir RUN --kmer2-test "kmer2 ." --kraken2-test "kraken2 toy"
 ```
 
 ### `reads_generator`
@@ -740,11 +739,11 @@ samovar build --type kmcp --config_path /absolute/path/to/kmcp-genomes.yaml \
   --db_path "$PREFIX" --threads "${THREADS:-2}"
 ```
 
-Retain the genome config and its source files when sharing this recipe, or embed the YAML in the recipe itself. Record the bundle version with `--tool-version`; the build manifest records the resolved genome sources and taxonomy checksums. The installer and importer use the main install config for executable and database lookup. See [native behavior and build parameters](Built-in-annotators#kmcp-per-read-annotation-01414).
+Retain the genome config and its source files when sharing this recipe, or embed the YAML in the recipe itself. Record the bundle version with `--tool-version`; the build manifest records the resolved genome sources and taxonomy checksums. The installer and importer use the main install config for executable and database lookup. See [native behavior and build parameters](Built-in-annotators#kmcp-per-read-annotation).
 
 ## Native mOTUs3 profiler
 
-Import native mOTUs 3.1.0 with `--type profiler --name motus --exec-path /absolute/path/to/motus --tool-version 3.1.0 --db-path /absolute/path/to/motus-db --pytest`. The existing profiler contract runs through the production mOTUs adapter and checks typed profile/report round-trip. BWA and samtools are config-resolved companions; independently configured programs are preserved during installation. See [mOTUs3 profiles and the official database bundle](Sample-profiles#motus3-independent-profiles-01415).
+Import native mOTUs 3.1.0 with `--type profiler --name motus --exec-path /absolute/path/to/motus --tool-version 3.1.0 --db-path /absolute/path/to/motus-db --pytest`. The existing profiler contract runs through the production mOTUs adapter and checks typed profile/report round-trip. BWA and samtools are config-resolved companions; independently configured programs are preserved during installation. See [mOTUs3 profiles and the official database bundle](Sample-profiles#motus3-independent-profiles).
 
 
 ## Native Phanta profiler

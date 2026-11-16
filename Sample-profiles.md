@@ -1,7 +1,5 @@
 # Independent sample profiles
 
-Introduced in SAMOVAR 0.14.1 (development branch `0.14+`).
-
 The `profiler` stage contract accepts FASTQ (`-i`, optional `-I`), registered database (`-d`), threads (`-t`) and output (`-o`). It writes a `taxid` × `N_<sample>` CSV plus `<output>.profile.json`. It never fabricates read assignments. The native MetaPhlAn and Sylph adapters translate this contract to the installed MetaPhlAn CLI. Existing per-read MetaPhlAn registrations stay unchanged.
 
 Register and validate a profiler through the existing import path:
@@ -114,7 +112,7 @@ samovar exec --output_dir "$PWD/out"
 
 
 
-## Kraken2 + Bracken sample profiles (0.14.13)
+## Kraken2 + Bracken sample profiles
 
 `./install.sh Bracken` installs or reuses native Bracken, records it as `profiler` and discovers its helper programs from the same installation. `full` includes Bracken, and `full ask` offers it. Kraken2 remains a separately configured dependency. Runtime uses the configured Kraken2 and SAMOVAR Python to execute the native Bracken estimator, avoiding the shell wrapper's PATH Python and unquoted paths.
 
@@ -163,7 +161,7 @@ Genuinely empty or unmapped samples and samples with no species meeting the thre
 
 Native semantics and database requirements follow the [Bracken manual](https://ccb.jhu.edu/software/bracken/index.shtml?t=manual). Cite [Lu et al., 2017](https://doi.org/10.7717/peerj-cs.104) and Kraken2; both are included in SAMOVAR's citation registry.
 
-## Sylph profiling and genome sketch databases (0.14.12)
+## Sylph profiling and genome sketch databases
 
 Install the native profiler/sketch builder with `./install.sh Sylph`. It uses a managed conda sidecar and records `tools.sylph` in the main config. `./install.sh full` includes it; `./install.sh full ask` offers import or installation. No reference database is downloaded by installation.
 
@@ -215,7 +213,7 @@ The existing table and read generation stages consume compiled read counts. At t
 
 `profile_ratio` uses the existing `export(annotation, dest, config)` interface. On regenerated samples it estimates, for each tool and taxon, sum(true fraction) / sum(predicted fraction). It applies the saved independent factors to initial profiles, preserves observed assigned mass, and saves `reprofiled_profiles/profile_ratio.json`. Confirmed false positives receive zero; unseen taxa retain factor one; a missing predicted taxon is not invented. Model application checks profile/database/units semantics. Initial truth is used only for independent evaluation. `profile_corrector: none` copies original profiles.
 
-### Joint correction (0.14.2)
+### Joint correction
 
 Set `profile_corrector: profile_joint` in prepare YAML to combine at least two independent profiles through the same `export(annotation, dest, config)` interface. The default remains `profile_ratio`. This is a linear baseline: for each taxon, nonnegative least squares jointly fits weights across profilers against regenerated quantitative GT. There is no intercept or per-read classifier, and a taxon absent from all input profiles cannot be invented. At least two regenerated samples are required; a held-out benchmark is needed to assess generalization. Correlated/identical profilers can have nonunique weights; these coefficients are not confidence estimates.
 
@@ -239,11 +237,11 @@ Each visualization stage writes `profile_quality_scores.csv` and a MultiQC table
 
 `viz.opal` additionally routes quantitative profiles through the existing CAMI/OPAL path when the optional program is available. Presence GT does not enter quantitative OPAL. Per-read scores require real read assignments. Resume loads profile manifests and model metadata through the normal checkpoints.
 
-## MultiQC profile input contract (0.14.4)
+## MultiQC profile input contract
 
-`samovar multiqc --output_dir RUN` now publishes full report inputs in `RUN/multiqc_samovar/profiles/{initial,regenerated,reprofiled}/`. Each folder uses the existing version-1 `.profiles.json` and `taxid` × `N_<sample>` CSV representation. Read it with `samovar.profiles.read_profiles`; the numeric tables retain their declared units, abundance basis, taxonomy, rank, normalization and unresolved/unclassified values. No gold standard, reference download, top-N filtering, rank conversion or pooling is needed to publish these inputs. Different semantics remain separate profiles.
+`samovar multiqc --output_dir RUN` publishes full report inputs in `RUN/multiqc_samovar/profiles/{initial,regenerated,reprofiled}/`. Each folder uses the version-1 `.profiles.json` and `taxid` × `N_<sample>` CSV representation. The numeric tables retain their declared units, abundance basis, taxonomy, rank, normalization and unresolved/unclassified values. No gold standard, reference download, top-N filtering, rank conversion or pooling is needed to publish these inputs. Different semantics remain separate profiles.
 
-The consumer is `samovar.profiles.report_profiles(annotation, dest, stage, config=None, *, annotators="all")`, called by the existing MultiQC stage bundler. It accepts a mixed `Annotation`: independent profiles and abundance aggregated from final per-read annotations. Binner report identities retain the complete taxID source-column name, avoiding collisions between different outputs/runs. Their metadata describes read counts at original taxid rank with all-read normalization. Profiler metadata, including correction method/source identities and joint-model source profiles, is retained. Tool/run/database metadata is enriched from the saved stage config where identifiable; absent metadata remains unspecified rather than inferred from a filename.
+The MultiQC stage bundler accepts both independent profiles and abundance aggregated from final per-read annotations. Binner report identities retain the complete taxID source-column name, avoiding collisions between different outputs/runs. Their metadata describes read counts at original taxid rank with all-read normalization. Profiler metadata, including correction method/source identities and joint-model source profiles, is retained. Tool/run/database metadata is enriched from the saved stage config where identifiable; absent metadata remains unspecified rather than inferred from a filename.
 
 MultiQC displays **Raw / Regenerated / Reprofiled → Profile inventory**: one row per profile and sample, with declared units/basis/rank, total numeric mass, unassigned/unresolved fractions where known, and an available/empty/all-unclassified status. Metadata `unassigned_by_sample` is a fraction regardless of table units; a taxid=0 row supplies the same quantity and conflicting values are errors. An absent unassigned value is unknown, not zero. Native `unmapped:<lineage>` values remain unresolved taxa, never fabricated NCBI IDs.
 
@@ -289,7 +287,7 @@ Ordinary PCoA is computed separately per profile. Grouped PCoA uses one common m
 
 Pairwise concordance uses the same compatible full-profile distance matrices and explicitly aligns sample IDs. The default scorer is Mantel (Pearson upper-triangle correlation, two-sided label permutations, seed 42, 999 permutations). Matrices with duplicate IDs, negative/non-finite distances or nonzero diagonals are invalid; too few samples and constant distances have no defined statistic. P-values are raw per-pair values, not adjusted across pairs. See [the scorer contract](How-we-score#beta-diversity-concordance).
 
-## mOTUs3 independent profiles (0.14.15)
+## mOTUs3 independent profiles
 
 `./install.sh mOTUs3` installs native mOTUs 3.1.0, BWA and samtools in a managed sidecar, and registers `motus` as a `profiler`. It is included in `full` and offered by `full ask`. Version 3 is pinned deliberately: mOTUs4 has a different interface and is not this adapter.
 
@@ -344,5 +342,3 @@ Native IDs can belong to Phanta's extended taxonomy. A taxid is accepted as NCBI
 Scientific options in `extra` are `--confidence-threshold`, `--filter-thresh`, `--read-length`, and `--cov-thresh-{bacterial,viral,arc,euk}` / `--minimizer-thresh-{bacterial,viral,arc,euk}`. They populate the native Phanta config; resource counts come from SAMOVAR. All executables, including Python and Snakemake, resolve from the main install config. A configured Phanta-specific Kraken2 helper is preferred when the general Kraken2 lacks minimizer-report support.
 
 Native sources remain unchanged. A temporary copy of `pipeline_scripts/scale_bracken.py` fixes the native pandas join by reading genome-size species IDs as strings; this compatibility adjustment is recorded in profile metadata. A native minimizer report with no assigned species yields a typed empty species profile before the upstream empty-species pandas failure. Malformed reports, missing database files/programs and failed native commands remain errors. Temporary workflow data stays in `.tmp/phanta/` beside the profile and is cleaned on success or failure.
-
-Local validation on 2026-11-08 used a small existing NCBI Bracken index augmented with native Phanta inspect/genome-size metadata. Real SE and PE samples completed import pytest, initial profiling, ISS regeneration, native profiling, profile-ratio correction, benchmark, MultiQC and resume. Both expected species were recovered. The test used a lowered bacterial coverage threshold for its small library; the full official Phanta reference database and its accuracy were not tested.

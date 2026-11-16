@@ -74,55 +74,21 @@ Supply an existing executable path (including spaces), a `conda ENV EXEC` / `bas
 
 Both commands accept `--autoimport 1` to record unambiguous available paths without a prompt and ask about unresolved tools in a terminal. `--autoimport 0` imports or installs nothing. Noninteractive commands never request installation consent or install automatically; unresolved tools retain the normal validation/runtime errors. No database is downloaded merely because a tool was installed.
 
-### Portable IDE skills (0.13+ development branch)
+### Portable IDE skills
 
-The new analysis-skill bundle is maintained in `Agents/`, separately from the
-checkout's local `.agents/` maintenance skills. From the project where you want
+An optional analysis-skill bundle in `Agents/` gives IDE assistants the public
+SAMOVAR stage commands (`samovar`, `samovar-generate`, `samovar-build-database`,
+`samovar-prepare`, `samovar-exec`). From the project directory where you want
 SAMOVAR guidance, run:
 
 ```bash
 bash /path/to/samovar/skills_install.sh --ide auto
 ```
 
-If the terminal does not identify its active agent, choose `--ide codex`,
-`--ide cursor`, or `--ide claude`; `--project /path/to/analysis` overrides the
-current destination. `--ide generic` creates a portable bundle for another IDE
-that can read `SKILL.md`; configure discovery using that IDE's documentation.
-Python 3.10+ and Bash suffice; the script does not install bioinformatics tools.
-
-`install.sh full` attempts the harness install only in a detected IDE session
-and skips CI. `install.sh ask` (also `full ask`) offers a target in a terminal;
-noninteractive ask skips it. The target defaults to the directory from which
-`install.sh` was called, even when the script itself is elsewhere. Override it
-with `SAMOVAR_HARNESS_PROJECT`, select the IDE with `SAMOVAR_IDE`, or opt out with
-`SAMOVAR_INSTALL_HARNESS=0`. Plain and tool-only installs do not install skills.
-
-Rules are bundled inside each installed skill and apply only to the relevant
-SAMOVAR task. No unconditional global agent policy or lifecycle hooks are
-installed. Reinstallation updates unchanged managed copies; user edits and
-same-name foreign skills stop the harness update with an error. Other skills
-and IDE settings are preserved.
-
-The bundle includes `samovar` plus `samovar-generate`, `samovar-build-database`,
-`samovar-prepare` and `samovar-exec`. The umbrella audits inputs/intent and routes
-through those procedures; they use the installation's actual CLI/help and main
-tool config. No IDE-specific subagent API is required. Each skill bundles its
-conditional rules. Clear, ambiguous and reuse/resume scenarios and validation
-records are kept locally or as CI artifacts, not committed to Git or shipped
-with the skills. A fresh checkout and its tests do not require those local files;
-report the actual validation evidence for review.
-
-For a human-only phage example in the source checkout, open
-`example/agentic-phage/agents.md` as context (or work in that directory), then
-invoke `/samovar`. The profile supplies accessions, reference memberships,
-resources, explicit `random_forest` and mass-preserving regeneration; installed
-defaults are approved for remaining settings. The agent derives commands from
-the installed stage skills and actual CLI, without copying `pipeline.sh`.
-Bundled skills and rules are English. Reuse the existing SAMOVAR stage skills,
-registered tools, public bins and applicable installed hooks rather than writing
-a private runner or replacement pipeline. No lifecycle hook is enabled by this
-bundle. Keep discovery/help commands in an owned run working directory: even
-`samovar multiqc --help` can stage files there.
+Choose `--ide codex`, `--ide cursor`, `--ide claude`, or `--ide generic` when
+auto-detection does not apply, and `--project /path/to/analysis` to pick the
+destination. `./install.sh ask` and `./install.sh full ask` offer the same step
+interactively; opt out with `SAMOVAR_INSTALL_HARNESS=0`.
 
 `N_reads` alone is not a hard cap with `rescale_abundance=false`: pooled tables
 retain their mass. Current `concat_weighted` also ignores
@@ -142,9 +108,8 @@ plain/gzip reads, including read-only source files and shared inputs. Staging
 uses the run directory's `.tmp` and is cleaned after success or failure; writable
 space is required inside the run. Validation errors leave the previous files
 intact. Publication is per file, not a transaction spanning both mates.
-Older installations can write through input symlinks: arrange an owned working
-copy there if originals must remain unchanged. First sorting changes the owned
-run files' order/mtime; completed checkpoint resume skips that stage.
+First sorting changes the owned run files' order/mtime; completed checkpoint
+resume skips that stage.
 
 ### Update an existing checkout
 
@@ -203,7 +168,6 @@ Uses `pip install cami-opal --no-deps` so OPAL’s old numpy pins do not fight t
 
 ```bash
 samovar tools --status    # line OPAL
-python -c "from samovar.opal import opal_executable; print(opal_executable())"
 ```
 
 **Config** (`~/.config/samovar/config.json`):
@@ -265,7 +229,6 @@ Clones https://github.com/CAMI-challenge/CAMISIM into `~/.cache/samovar/CAMISIM`
 
 ```bash
 samovar tools --status
-ls "$(python -c 'from samovar.camisim import discover_camisim; print(discover_camisim())')/main.nf"
 nextflow -version
 ```
 
@@ -465,23 +428,23 @@ After editing config, re-run `samovar generate` / `prepare` / `exec` so scripts 
 
 ### Sylph (sample-level profiler)
 
-`./install.sh Sylph` installs the native executable in a managed sidecar and registers it as `profiler`; `full` includes it and `full ask` offers it. Build a genome sketch with `samovar build --type sylph`; reference data is a separate step. See [Sample profiles](Sample-profiles#sylph-profiling-and-genome-sketch-databases-01412).
+`./install.sh Sylph` installs the native executable in a managed sidecar and registers it as `profiler`; `full` includes it and `full ask` offers it. Build a genome sketch with `samovar build --type sylph`; reference data is a separate step. See [Sample profiles](Sample-profiles#sylph-profiling-and-genome-sketch-databases).
 
 ### Bracken (Kraken2 sample-level profiler)
 
-`./install.sh Bracken` installs or reuses Bracken as a `profiler`, with a distribution builder and helper discovery; `full` includes it, `full ask` offers it. Kraken2 is a separate dependency checked during prepare. Build a combined index with `samovar build --type bracken`, or import an existing Kraken2 index with matching Bracken distributions. See [Sample profiles](Sample-profiles#kraken2--bracken-sample-profiles-01413).
+`./install.sh Bracken` installs or reuses Bracken as a `profiler`, with a distribution builder and helper discovery; `full` includes it, `full ask` offers it. Kraken2 is a separate dependency checked during prepare. Build a combined index with `samovar build --type bracken`, or import an existing Kraken2 index with matching Bracken distributions. See [Sample profiles](Sample-profiles#kraken2--bracken-sample-profiles).
 
 ### KMCP (native read annotator)
 
-`./install.sh KMCP` installs KMCP >=0.9.5 in a managed conda sidecar and registers its configured executable as an `annotator`. `full` includes it; `full ask` supports importing or installing it through the existing selector. The reference bundle is a separate build: `samovar build --type kmcp`. See [KMCP annotation and database layout](Built-in-annotators#kmcp-per-read-annotation-01414).
+`./install.sh KMCP` installs KMCP >=0.9.5 in a managed conda sidecar and registers its configured executable as an `annotator`. `full` includes it; `full ask` supports importing or installing it through the existing selector. The reference bundle is a separate build: `samovar build --type kmcp`. See [KMCP annotation and database layout](Built-in-annotators#kmcp-per-read-annotation).
 
 ### mOTUs3 (sample-level profiler)
 
-`./install.sh mOTUs3` installs pinned mOTUs 3.1.0 with BWA/samtools and registers its executable as `profiler`; `full` includes it and `full ask` offers it. Download/register the official marker database separately. See [mOTUs3 profiles, database layout and import contract](Sample-profiles#motus3-independent-profiles-01415).
+`./install.sh mOTUs3` installs pinned mOTUs 3.1.0 with BWA/samtools and registers its executable as `profiler`; `full` includes it and `full ask` offers it. Download/register the official marker database separately. See [mOTUs3 profiles, database layout and import contract](Sample-profiles#motus3-independent-profiles).
 
 
 ### Phanta (sample-level profiler)
 
-`./install.sh Phanta` installs native source revision `ecbfcf9fbf874072ec6069913291991cbec6bab3`, verified by SHA256, and registers `run_phanta.py` as a `profiler`. `full` includes it and `full ask` offers it. Kraken2 and Bracken dependencies use the existing installer. If the configured Kraken2 cannot generate `--report-minimizer-data`, a compatible helper is installed in the managed Phanta sidecar and registered as `phanta-kraken2`; the general Kraken2 registration is preserved. Python and Snakemake remain the configured SAMOVAR runtime.
+`./install.sh Phanta` installs the pinned native Phanta workflow and registers `run_phanta.py` as a `profiler`. `full` includes it and `full ask` offers it. Kraken2 and Bracken dependencies use the existing installer. If the configured Kraken2 cannot generate `--report-minimizer-data`, a compatible helper is installed in the managed Phanta sidecar and registered as `phanta-kraken2`; the general Kraken2 registration is preserved. Python and Snakemake remain the configured SAMOVAR runtime.
 
 The reference database is separate and is not downloaded automatically by this option. See [Phanta profiles and required database files](Sample-profiles#phanta-species-profiles). Source archives are checksum-verified before publication; unavailable offline sources produce an explicit error.

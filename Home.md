@@ -22,7 +22,7 @@ Worked examples (toy, scoring, reprofiling, logistic export, phage DBs, realisti
 | Page | What is there |
 |------|----------------|
 | [How to install](How-to-install) | Core `./install.sh`, **ask** mode, `samovar update`, optional extras, sidecar conda envs, config cheat sheet. |
-| [Generate, prepare, exec](Pipeline) | Checkpoints, `--startpoint` / `--endpoint`, QC and sample-QC windows, what `checkup` actually checks. |
+| [Generate, prepare, exec](Pipeline) | Checkpoints, `--startpoint` / `--endpoint`, `--mode benchmark`, `--repeat`, `branch`, `apply`, `merge`, `export` / `reproduce`. |
 | [Configs & data](Configs-&-data) | `~/.config/samovar/config.json`: compilers, `genomes`, **`databases.<tool>.<name:version>`**, `tools` objects, lazy-install / lazy-download. |
 | [SAMOVAR database](Samovar-database) | Genome **library** (`SAMOVAR_DATABASE`, `genomes.data`, `reindex`). Different from annotator indexes. |
 | [Custom tools import](Custom-tools-import) | `samovar tools import`: annotators, generators, **QC**, scoring, ML, **export**; **`--type database`** for Kraken2/Kaiju/… indexes. Citations. |
@@ -56,20 +56,20 @@ Worked examples (toy, scoring, reprofiling, logistic export, phage DBs, realisti
 | `examples/realistic/` | NCBI genomes with public Kraken2/Kaiju indexes |
 | `examples/smoketest/` | Shortest generate → Kraken2/Kaiju → reprofile check (offered at the end of `./install.sh ask`) |
 | `examples/mag_identity/` | Stable MAG ids, or mapping reads onto the initial MAGs |
+| `examples/benchmark/` | Four de novo phage indexes and a three-repeat benchmark package |
 
 ---
 
-## Since 0.12
-
-Short list of what changed on `0.12` and the `0.12+` branch. Details stay on the linked pages.
+## Key capabilities
 
 | Topic | In short |
 |-------|----------|
 | Install ask | `./install.sh ask` prompts for Kraken2 and Kaiju. `./install.sh full ask` prompts for every supported program (`conda ENV EXEC`, `base EXEC`, or `no`). A previous config is the default. `full ask` then launches the binary unless `--no-check`. Ends with an optional smoketest. |
 | Update | `samovar update` pulls the installed checkout and runs `./install.sh full ask`. `samovar update --auto` refreshes tools already in the config and does not ask. |
 | Prepare / generate import | Both commands offer import or supported installation for selected tools. `--autoimport 1` records available tools and asks about unresolved ones in a terminal; `--autoimport 0` imports or installs nothing. |
+| Benchmark and repeats | `samovar prepare --mode benchmark` stops at `viz_initial`. `--repeat N` runs independent generated communities or resampled FASTQs and writes `summary/statistics.csv` with 95% bootstrap intervals. |
 | MAG id | Bin filenames are not ids. Homology (`--mag-mode homology`, default) assigns `M0001`, … from a k=4 profile and reuses them after reassembly. `map-initial` maps reads onto the initial MAGs (`MAP_MAG_ID`). |
-| Other features | Read `length` is a combined-table feature. Spearman heatmaps use 10 000 reads per sample in C++ (`--spearman-full` keeps the old full table). `--gpu` trains RandomForest / logistic regression with cuML. Illumina single-end reads are accepted (Centrifuge included). Metax and metaFlye are importable annotator / assembler slots. Empty MAG sets are skipped instead of failing the annotator. |
+| Other features | Read `length` is a combined-table feature. Spearman heatmaps use 10 000 reads per sample (`--spearman-full` uses the full table). `--gpu` trains RandomForest / logistic regression with cuML. Illumina single-end reads are accepted (Centrifuge included). Metax and metaFlye are importable annotator / assembler slots. Empty MAG sets are skipped instead of failing the annotator. |
 
 ## Typical path
 

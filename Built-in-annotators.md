@@ -73,18 +73,7 @@ With `DB=.` the encoder stops at the frequency vector. Supplying a trained `.pt`
 
 ## Training kmer_encoder and metauto
 
-Train the shared encoder/classifier weights from reference FASTA:
-
-```bash
-python -m samovar.kmer_encoder train \
-  -c GENOMES_DIR \
-  -o model.pt \
-  --k 4 \
-  --epochs 10 \
-  --latent 64
-```
-
-The database builder wraps the same training code:
+Train the shared encoder/classifier weights from reference FASTA with `samovar build`:
 
 ```bash
 samovar build \
@@ -95,7 +84,7 @@ samovar build \
 
 This writes `RUN/kmer_encoder_db/kmer_encoder.pt`.
 
-`metauto train DIR model.pt` also calls the same trainer. The resulting weights can therefore be shared:
+`metauto train DIR model.pt` also trains the same weights. The resulting file can be shared:
 
 - `kmer_encoder -d model.pt` emits encoder latent features.
 - `metauto work` uses the classifier head to predict taxIDs.
@@ -117,13 +106,13 @@ The `profiler` contract offers native MetaPhlAn profiles alongside the legacy pe
 
 ## Sylph sample-level profiling
 
-`./install.sh Sylph` installs the native profiler and sketch builder. Its `profiler` registration enables `--sylph-test "sylph DB"`; output is a sample-level organism-abundance profile, without per-read assignments. Build a local NCBI-mapped sketch with `samovar build --type sylph`, or supply an explicitly mapped index. See [Sample profiles](Sample-profiles#sylph-profiling-and-genome-sketch-databases-01412) for configuration, database layout, regeneration and reporting.
+`./install.sh Sylph` installs the native profiler and sketch builder. Its `profiler` registration enables `--sylph-test "sylph DB"`; output is a sample-level organism-abundance profile, without per-read assignments. Build a local NCBI-mapped sketch with `samovar build --type sylph`, or supply an explicitly mapped index. See [Sample profiles](Sample-profiles#sylph-profiling-and-genome-sketch-databases) for configuration, database layout, regeneration and reporting.
 
 ## Kraken2 + Bracken sample-level profiling
 
-`--bracken-test "bracken DB -r 126"` selects the existing sample-level profiler contract. Install with `./install.sh Bracken`; use `samovar build --type bracken` to build or extend a Kraken2 DB with read-length distributions. This produces a species read-abundance table and uses existing regeneration, correction and MultiQC. It does not implement reverse profile-to-read assignments. See [Sample profiles](Sample-profiles#kraken2--bracken-sample-profiles-01413).
+`--bracken-test "bracken DB -r 126"` selects the existing sample-level profiler contract. Install with `./install.sh Bracken`; use `samovar build --type bracken` to build or extend a Kraken2 DB with read-length distributions. This produces a species read-abundance table and uses existing regeneration, correction and MultiQC. It does not implement reverse profile-to-read assignments. See [Sample profiles](Sample-profiles#kraken2--bracken-sample-profiles).
 
-## KMCP per-read annotation (0.14.14)
+## KMCP per-read annotation
 
 Install the native executable with `./install.sh KMCP`. SAMOVAR runs `kmcp search`, then `kmcp profile -T taxid.map -X taxdump -B reads.binning`. The `seq, taxID` table comes exclusively from native CAMI binning after profile correction; search reference names are never interpreted as taxIDs. This integration uses the existing **annotator** contract, rather than the independent sample-profile contract.
 

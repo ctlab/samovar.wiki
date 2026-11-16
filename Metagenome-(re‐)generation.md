@@ -9,15 +9,13 @@ SAMOVAR uses the word "regenerate" for two connected operations:
 
 ## Supplied abundance profiles and sample identities
 
-Since **0.14.3**, ISS `samovar generate --abundance profile.csv` preserves the literal sample IDs from `taxid,N_<sample>...` columns. `N_0,N_1` generates `0_full_R1/R2.fastq` and `1_full_R1/R2.fastq`; `N_patient_A,N_batch-02` keeps those names too. The Snakemake targets use the same IDs. Samples are never silently renumbered.
+ISS `samovar generate --abundance profile.csv` preserves the literal sample IDs from `taxid,N_<sample>...` columns. `N_0,N_1` generates `0_full_R1/R2.fastq` and `1_full_R1/R2.fastq`; `N_patient_A,N_batch-02` keeps those names too. The Snakemake targets use the same IDs. Samples are never silently renumbered.
 
 If `--n_samples` is omitted, ISS derives the count from the abundance columns. An explicitly supplied count must match. Without an abundance profile, the default remains ten samples named `1` through `10`.
 
 IDs must start with an ASCII letter/digit and contain only ASCII letters/digits, underscores or hyphens. Empty/duplicate/unsafe IDs and count mismatches fail before simulation. The generated YAML records `sample_names`; an unfinished or rerun workflow checks that the supplied profile still has that name set before generating files. Changing the sample set requires recreating the generate config. Normal completed-checkpoint resume preserves the existing reads; changing a source CSV does not invalidate completed checkpoints automatically.
 
-Earlier versions could generate zero-based/named samples while expecting `1...N`, then fail with MissingOutputException. Recreate the generate config with 0.14.3 to recover an affected run; do not rename samples to disguise the mismatch. The lower-level ISS adapter still accepts the existing Phyloseq-style table normalization.
-
-Since **0.14.17**, `--total_reads` distributes the requested fragment budget
+`--total_reads` distributes the requested fragment budget
 before rounding, using the common profile allocator. A plain CSV contains
 nonnegative read weights: counts, fractions such as `0.2,0.8`, and percentages
 such as `20,80` give the same allocation. No organism-abundance semantics are
@@ -199,11 +197,7 @@ The table path has two implementations:
 
 Both routes must leave FASTQ under `regenerated/` with names that downstream sorting and annotation can discover.
 
-Standalone table conversion is available through:
-
-```bash
-python -m samovar.table2iss
-```
+To generate initial reads directly from an abundance table, pass `-i abundance.csv` to `samovar generate`. To run only the regenerated-read stage on an existing run directory, slice `exec` with `--startpoint regenerate_reads --endpoint regenerate_reads`.
 
 ## Genome lookup
 
