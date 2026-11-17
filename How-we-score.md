@@ -17,7 +17,26 @@ Results are written under `regenerated_annotations_plots/` for individual tools 
 
 A repeat package reads numeric rows from `{name}_scores/scores.csv` (`metric`, `value`, optional `sample_id`) into `summary/results_long.csv` and `summary/statistics.csv`. Other files that wrapper writes stay in the child directory. A failed repeat is left out.
 
-Spearman heatmaps (`spearman_correlation*`) compare tax columns, the top feature columns, and `true` when it is present. The default draws 10 000 reads from each sample and correlates them in parallel in C++ (Fisher z-mean across samples). `compare_annotations.py --spearman-full`, or `SAMOVAR_SPEARMAN_FULL=1`, uses the concatenated table instead. Initial-annotation plots skip this matrix.
+Spearman heatmaps (`spearman_correlation*`) compare tax columns, the top feature columns, and `true` when it is present. The default draws 10 000 reads from each sample and correlates them in parallel in C++ (Fisher z-mean across samples). `samovar score annotators --spearman-full`, or `SAMOVAR_SPEARMAN_FULL=1`, uses the concatenated table instead. Initial-annotation plots skip this matrix.
+
+Rescore a finished run with the same commands the visualization checkpoints use:
+
+```bash
+samovar score annotators \
+  --annotation-dir RUN/regenerated_annotations \
+  --output-dir RUN/regenerated_annotations_plots \
+  --csv RUN/regenerated_annotations/combined_annotation_table.csv \
+  --config RUN/.log/configs/config_scoring.yaml
+
+samovar score profiles \
+  --output-dir RUN \
+  --stage regenerated \
+  --config RUN/.log/configs/config_scoring.yaml
+```
+
+`annotators` writes per-read `quality_scores.csv` for that annotation directory. A missing directory is skipped; a path that exists and is not a directory is an error. `--rank` applies only to these per-read scores (default `genus`).
+
+`profiles` writes `profile_quality_scores.csv` under `RUN/{stage}_annotations_plots`. `--stage` is `initial`, `regenerated`, or `reprofiled`. The table includes annotations converted to profiles and native profilers. Each profile keeps its own rank. An empty stage is skipped. Both commands take the visualization `--config` written by prepare. Prepare runs `score annotators` only when the run has read-level tools, and always runs `score profiles`.
 
 By default, plots remap taxids to genus with `--rank genus`. Use `--rank none` to compare exact taxids. This remapping affects plots and scores, not the combined CSV files. Predictions outside the true taxon set are collapsed to `other`, except for the purity calculation described below. Unclassified values, `0`, and `other` are never treated as true source taxa.
 

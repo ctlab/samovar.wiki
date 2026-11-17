@@ -197,7 +197,13 @@ The table path has two implementations:
 
 Both routes must leave FASTQ under `regenerated/` with names that downstream sorting and annotation can discover.
 
-To generate initial reads directly from an abundance table, pass `-i abundance.csv` to `samovar generate`. To run only the regenerated-read stage on an existing run directory, slice `exec` with `--startpoint regenerate_reads --endpoint regenerate_reads`.
+To generate initial reads from an abundance table, pass `-i abundance.csv` to `samovar generate`. `--reads-generator` selects the reads contract: `iss` (the default), `art`, `wgsim`, `nanosim`, `hybrid`, `camisim`, or a tool imported with `samovar tools import --type reads`.
+
+With `-i` and a generator other than ISS, `generate.sh` calls that contract instead of the InSilicoSeq Snakefile. `art`, `wgsim`, `nanosim`, `hybrid`, and `camisim` run through CAMISIM. Install the checkout and Nextflow with `./install.sh CAMISIM` and `./install.sh nextflow`; Illumina ART is `./install.sh ART`. If the checkout or Nextflow is missing, generation stops and names what is missing.
+
+`--table-reads-generator` (also `--regeneration-mode`) rewrites the abundance table before reads are simulated. It accepts `direct`, `concat_weighted`, `bootstrap`, `vae`, `glm`, `samovar`, or a tool imported with `samovar tools import --type table`, and it requires `-i`. Without `-i`, generate exits with an error.
+
+To run only the regenerated-read stage on an existing run directory, slice `exec` with `--startpoint regenerate_reads --endpoint regenerate_reads`.
 
 ## Genome lookup
 

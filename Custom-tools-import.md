@@ -525,7 +525,7 @@ Alternatively `visualize(...)` or `class Scorer` with `score` / `run`. Use `if _
 | `-o` | Output directory (`$out_dir/{name}_scores`) |
 | extra | Import `--flags` then prepare `--flags scoring\|NAME` |
 
-Native `opal` / `opal.py` / `multiqc` are **not** re-invoked as custom wrappers (the pipeline already runs compare_annotations, OPAL-adjacent viz, and MultiQC).
+Native `opal` / `opal.py` / `multiqc` are **not** re-invoked as custom wrappers (the pipeline already runs `samovar score annotators`, `samovar score profiles`, and MultiQC).
 
 Shipped example: `examples/scoring/count_annotations.py`.
 
