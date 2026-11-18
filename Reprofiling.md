@@ -6,26 +6,28 @@ Results are written to `reprofiled_annotations/`, including:
 
 - `taxid_SAMOVAR`
 - `taxid_SAMOVAR_confidence`
+- `taxid_SAMOVAR_abstain_reason` (becomes `taxID_SAMOVAR_abstain_reason` after column canonicalization; written by `rfc2`)
 - `trained_model.joblib`
 - `roc_comparison.png` when ROC comparison is available
 
 ## Built-in methods
 
 ```bash
-# Default: train RF and AdaBoost, then keep the better hold-out model
-samovar prepare --output_dir RUN --reprofiler ensemble
+# Default: rfc2, 80 trees, confidence 2/3, GPU when cuML is available
+samovar prepare --output_dir RUN
 
 samovar prepare --output_dir RUN --reprofiler random_forest
-samovar prepare --output_dir RUN --reprofiler adaboost
+samovar prepare --output_dir RUN --reprofiler rfc2 --no-gpu
 samovar prepare --output_dir RUN --reprofiler linear
 ```
 
-`--ml` is an alias of `--reprofiler`. `--cores` sets the training threads. `--gpu` fits RandomForest and logistic regression with cuML when CUDA is available; AdaBoost stays on CPU.
+`--ml` is an alias of `--reprofiler`. `--cores` sets the training threads. `--gpu` fits RandomForest and logistic regression with cuML when CUDA is available; AdaBoost stays on CPU. A default `rfc2` run uses that GPU when cuML imports and a CUDA device is present. Otherwise it trains on CPU and says why. `--no-gpu` keeps the CPU forest.
 
 | Method | Behaviour |
 |---|---|
 | `ensemble` | Trains random forest and AdaBoost, compares hold-out accuracy, and keeps the better model. |
 | `random_forest` / `rf` | A 100-tree `RandomForestClassifier` over annotator votes and other features. |
+| `rfc2` / `random_forest_2` | Default. An 80-tree forest on GPU when cuML and CUDA are available, otherwise CPU. `--no-gpu` forces CPU. A read is `taxid_SAMOVAR=0` when its winning class has fewer than one training row or the predicted probability is below 2/3. The reason is `taxid_SAMOVAR_abstain_reason` (`rare_class`, `low_confidence`, or `unknown_class`). That column is metadata and is not treated as an annotator by abundance export or scoring. The confidence column keeps the model probability. |
 | `adaboost` | An `AdaBoostClassifier` with 100 estimators. |
 | `linear` | Logistic regression. Aliases are `logistic` and `logreg`. |
 

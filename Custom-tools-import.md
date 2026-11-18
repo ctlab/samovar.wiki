@@ -541,7 +541,7 @@ See [How we score](How-we-score) and [Metagenome (re-)generation](Metagenome-(re
 
 ### `reprofiler`
 
-Supervised ML on annotation tables with known ground truth (regenerated metagenomes). Built-ins need no import: `ensemble` (default; RandomForest + AdaBoost, keep the better test score), `random_forest` / `rf`, `adaboost` / `ada`, `linear` / `logistic` (sklearn logistic regression). Custom methods: `--type ml` (aliases `reprofiler`, `reprofiling`).
+Supervised ML on annotation tables with known ground truth (regenerated metagenomes). Built-ins need no import: `rfc2` / `random_forest_2` (default; 80-tree forest, abstains to `taxid 0` below confidence 2/3, GPU when cuML is available or `--no-gpu`), `ensemble` (RandomForest + AdaBoost, keep the better test score), `random_forest` / `rf`, `adaboost` / `ada`, `linear` / `logistic` (sklearn logistic regression). Custom methods: `--type ml` (aliases `reprofiler`, `reprofiling`).
 
 The model trains on the **regenerated annotation table** (`true` taxid from FASTQ `taxid:` labels) and may also read **ground-truth abundance tables** (`$out/regenerated/.regenerated_abundance/`, the counts used to simulate those reads). It then **profiles** the initial annotation tables into `$out/reprofiled_annotations/` (`taxid_SAMOVAR`) and writes `trained_model.joblib`.
 
