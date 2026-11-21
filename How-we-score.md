@@ -1,183 +1,39 @@
 # How we score
 
-SAMOVAR scores four different parts of the pipeline. These use separate tool contracts.
+SAMOVAR evaluates read/fragment assignments and sample-level taxonomic profiles separately. Other contracts compare regenerated abundance tables (`--type table-scoring`), generated samples (`--type sample-scoring`) and feature importance (`--type feature-importance`). Features are not taxonomic predictions.
 
-| Stage | Tool type and prepare flag | What is scored |
-|---|---|---|
-| Per-read annotation | `--type scoring` | `taxID_*` against `true`; `feat_*` columns are ignored. |
-| Regenerated tables | `--type table-scoring`, selected with `--table-score` | Observed and generated `taxid` + `N_*` abundance tables. |
-| Generated samples | `--type sample-scoring`, selected with `--sample-score` | Per-sample quality before optional `--sample-filter`. |
-| Feature importance | `--type feature-importance` | The selected reprofiler and its regenerated annotation and abundance inputs. |
+## Annotation and profile results
 
-## Per-read annotation scores
+Each `initial_annotations_plots/`, `regenerated_annotations_plots/` and `reprofiled_annotations_plots/` directory can contain:
 
-SAMOVAR compares every annotator with a known true taxid per read. Truth usually comes from simulator headers, or from a `true` column in the combined annotation table.
+- `binning_scores.csv`: rank-aware read/fragment counts and metrics, generated from annotation `true` and each `taxID_*` prediction. It records `rank`, taxonomy and its version, sample, tool, unit, truth source and schema `kraken2-rank-v1`. SAMOVAR uses the configured taxonomy; the default rank is genus.
+- `profile_quality_scores.csv`: independent sample-level profile results for read-derived profiles and native profilers. `profile-v2` contains presence TP/FP/FN, precision, recall, F1, Jaccard and, for compatible abundance truth, R², L1 and Bray–Curtis. It records the profile's units, basis, rank, normalization and ground-truth source.
+- `quality_scores.csv`: generic read-quality scores using `read-quality-v2`; its closed-set and purity diagnostics are distinct from rank-aware binning and profile presence scores.
 
-Results are written under `regenerated_annotations_plots/` for individual tools and the consensus, and under `reprofiled_annotations_plots/` for the same set plus SAMOVAR. The annotator name in `quality_scores.csv` is the run name from prepare (`k2full`, `k2part`), so two databases of one tool stay distinct. The combined table still uses `taxID_<tool>_<index>`.
-
-A repeat package reads numeric rows from `{name}_scores/scores.csv` (`metric`, `value`, optional `sample_id`) into `summary/results_long.csv` and `summary/statistics.csv`. Other files that wrapper writes stay in the child directory. A failed repeat is left out.
-
-Spearman heatmaps (`spearman_correlation*`) compare tax columns, the top feature columns, and `true` when it is present. The default draws 10 000 reads from each sample and correlates them in parallel in C++ (Fisher z-mean across samples). `samovar score annotators --spearman-full`, or `SAMOVAR_SPEARMAN_FULL=1`, uses the concatenated table instead. Initial-annotation plots skip this matrix.
-
-Rescore a finished run with the same commands the visualization checkpoints use:
+Rescore a finished stage using the same public commands as the checkpoints:
 
 ```bash
-samovar score annotators \
-  --annotation-dir RUN/regenerated_annotations \
+samovar score annotators --annotation-dir RUN/regenerated_annotations \
   --output-dir RUN/regenerated_annotations_plots \
   --csv RUN/regenerated_annotations/combined_annotation_table.csv \
   --config RUN/.log/configs/config_scoring.yaml
-
-samovar score profiles \
-  --output-dir RUN \
-  --stage regenerated \
+samovar score profiles --output-dir RUN --stage regenerated \
   --config RUN/.log/configs/config_scoring.yaml
 ```
 
-`annotators` writes per-read `quality_scores.csv` for that annotation directory. A missing directory is skipped; a path that exists and is not a directory is an error. `--rank` applies only to these per-read scores (default `genus`).
+A missing initial or reprofiled gold standard is not a zero-valued community: accuracy metrics are unavailable. A simulated regenerated sample with lost read-level truth fails. External read-to-taxid tables are supported; a partial mapping cannot serve as a complete profile gold standard. Presence-only gold supports presence metrics, not quantitative metrics. Undefined values remain empty/NaN with a reason.
 
-`profiles` writes `profile_quality_scores.csv` under `RUN/{stage}_annotations_plots`. `--stage` is `initial`, `regenerated`, or `reprofiled`. The table includes annotations converted to profiles and native profilers. Each profile keeps its own rank. An empty stage is skipped. Both commands take the visualization `--config` written by prepare. Prepare runs `score annotators` only when the run has read-level tools, and always runs `score profiles`.
+For regenerated profiles, truth from the actual reads sent to the annotators is evaluated independently from the requested pre-simulation abundance, which may change through simulation and QC. The realized read truth is the primary reference for read-derived counts and profile correction. Requested profiles are matched to regenerated samples through the existing generation names; a missing or ambiguous match is not assigned a numeric score.
 
-By default, plots remap taxids to genus with `--rank genus`. Use `--rank none` to compare exact taxids. This remapping affects plots and scores, not the combined CSV files. Predictions outside the true taxon set are collapsed to `other`, except for the purity calculation described below. Unclassified values, `0`, and `other` are never treated as true source taxa.
+For rank-aware binning, TP is a correct target-rank assignment or descendant, VP an ancestor above that rank, FN unclassified, and FP a wrong lineage. Sensitivity = TP/(TP+VP+FN+FP), PPV = TP/(TP+FP), and F1 is their harmonic mean. Unknown lineages/truth are unscorable and counted separately. Mates are counted as one fragment only where their identities and assignments can be reconciled; uncertain pairs are unscorable.
 
-### Pipeline visualization modes
+Profile R² uses aligned relative abundance vectors at the same rank and compatible basis/normalization: `1 − sum((prediction − truth)²) / sum((truth − mean(truth))²)`. It is undefined for zero truth variance. False predicted taxa are retained. For `normalization: all`, the unclassified mass participates in quantitative comparison, while taxid 0 is excluded from taxon presence counts. Presence-only ground truth never produces R². The optional external OPAL integration is requested explicitly and is not needed for built-in profile metrics.
 
-`samovar prepare` records visualization settings in `.log/configs/config_scoring.yaml`. All three visualization checkpoints (`viz_initial`, `viz_regenerated`, `viz_reprofiled`) consume the same settings, and `samovar apply` inherits them. The resolved `viz` mapping is also recorded in the Hydra snapshot.
+Existing `read-quality-v1` and legacy files retain their historical meanings; their former `f1` is not relabelled as rank-aware F1. Rebuilding MultiQC reads saved results without recomputing scores. Repeat summaries keep sample, rank, basis and truth source separate.
 
-```yaml
-viz:
-  full: false
-  opal: false
-  metrics_sample: 0
-  metrics: null
-```
+## Visualization options
 
-| Setting | Prepare flag | Meaning |
-|---|---|---|
-| `full` | `--viz-full` / `--no-viz-full` | Add F1 heatmaps, R² and correlation plots; default is scores only. Initial annotations skip correlations. |
-| `opal` | `--viz-opal` / `--no-viz-opal` | Compute OPAL-style profile and confusion-rate columns and write OPAL plots; also permit the optional external OPAL report. Independent of `full`. |
-| `metrics_sample` | `--viz-metrics-sample N` | Seeded subset for score metrics. `0` scores every row. `n_sampled` records the number used. |
-| `metrics` | `--viz-metrics accuracy,f1_macro` | Limit score columns. Repeat the flag or use a YAML list; `all`/null keeps the available metric set, `none` keeps counts only. |
-
-CLI values override YAML, including explicit `--no-viz-opal`, `--no-viz-full` and `--viz-metrics-sample 0`. Unknown settings/metric names and negative sample sizes are rejected. Regenerate prepared scripts with `prepare` to use these settings; completed checkpoints retain the normal resume/redo behavior.
-
-```bash
-samovar prepare --input_dir reads --output_dir RUN \
-  --viz-full --viz-opal --viz-metrics-sample 50000
-```
-
-Disabled score columns remain **NaN**, not zero. With OPAL off, this includes completeness, OPAL purity/F1, Jaccard, L1, Bray–Curtis, TP/FP/FN counts and TPR/TNR/FPR/FNR. An explicit metric list also leaves excluded columns NaN. `n_reads`, `n_taxa` and `n_sampled` remain available. Missing usable ground truth leaves quality metrics NaN in every mode.
-
-Sampling changes the score table, not training data, combined annotation CSVs or the data used for the detailed full-mode diagnostic plots. It uses the pipeline `seed` and core count from `samovar prepare`. Re-run visualization on an existing stage with `samovar exec --output_dir RUN --startpoint viz_initial --endpoint viz_initial --redo`. Scalar metrics use vectorized counts.
-
-The defaults keep exact core scores over all reads while avoiding extra plots and OPAL work. A 50k subset can be useful for exploration, but can miss rare taxa and change macro metrics, so it is not the default. Full-mode plots and feature-importance reports have their own cost; `--viz-full` does not disable or enable the independently configured ML/feature-importance stage.
-
-### Output files
-
-| File | Contents |
-|---|---|
-| `scores.png` | Per-read bars for accuracy, macro precision/recall/F1, current F1 and R², TN and FN rates, accuracy purity, and F1 purity. |
-| `opal_scores.png` (OPAL enabled) | Profile bars for completeness, OPAL purity and F1, Jaccard, L1, and Bray-Curtis. |
-| `quality_scores.csv` | One row per annotator, including micro and weighted F1, TPR/FPR, and OPAL TP/FP/FN counts. |
-| `F1_<annotator>.png` (full mode) | Confusion heatmap with current and sklearn-derived metrics. |
-| `R2_<annotator>.png` (full mode) | Predicted versus true abundance with current R². |
-| `opal/` | Optional CAMI profiles and HTML when `opal.py` is available. |
-
-### Current F1
-
-Let *n*<sub>t,c</sub> be the number of reads with true taxid *t* and predicted taxid *c*. Let *N* = Σ *n*<sub>t,c</sub>, and TP = Σ<sub>t</sub> *n*<sub>t,t</sub>.
-
-The F1 value historically used by `viz_annotation` is:
-
-<p align="center"><b>P = R = TP / N</b> &nbsp;&nbsp; and &nbsp;&nbsp; <b>F1<sub>current</sub> = 2PR / (P + R) = TP / N</b></p>
-
-In other words, current F1 is per-read accuracy. If every *Escherichia* read is consistently called *Shigella*, this value is 0 for those reads.
-
-### Current R²
-
-Current R² is calculated from taxon abundances, rather than from integer taxid labels:
-
-<p align="center"><b>R<sup>2</sup> = 1 − Σ<sub>t</sub> (n̂<sub>t</sub> − n<sub>t</sub>)<sup>2</sup> / Σ<sub>t</sub> (n<sub>t</sub> − n̄)<sup>2</sup></b></p>
-
-Here, *n*<sub>t</sub> is the true read count for taxid *t*, and n̂<sub>t</sub> is its predicted count.
-
-- 1 means the counts match.
-- 0 means the result is no better than assigning every taxon the mean abundance.
-- A negative value is worse than that baseline.
-
-### sklearn metrics
-
-SAMOVAR also calculates standard sklearn metrics over the same collapsed labels used in the heatmap.
-
-| Name | Meaning |
-|---|---|
-| Accuracy | Fraction of reads with prediction equal to truth. This is also current F1 and micro-F1. |
-| P-macro, R-macro, F1-macro | Unweighted mean of per-taxon precision, recall, and F1. |
-| F1-weighted | Mean per-taxon F1 weighted by true support. |
-| F1-micro | Global TP / *N*. |
-
-Macro-F1 is sensitive to rare taxa: missing one can lower macro-F1 even when overall accuracy remains high.
-
-TN rate, FN rate, TPR, and FPR are calculated one-vs-rest and macro-averaged over the true taxa. For each true class *t*:
-
-<p align="center"><b>TNR = TN / (TN + FP)</b> &nbsp;&nbsp; and &nbsp;&nbsp; <b>FNR = FN / (TP + FN)</b></p>
-
-`quality_scores.csv` stores `tnr`, `fnr`, `tpr`, and `fpr` on a 0–1 scale, plus percentage forms such as `tn_pct` and `fn_pct`.
-
-### Purity metrics
-
-For each true taxid *t*, let *m*(*t*) be the most common classified prediction among its reads. Unclassified reads cannot become the majority label.
-
-Accuracy purity is the read-weighted majority fraction:
-
-<p align="center"><b>Σ n<sub>t,m(t)</sub> / N</b></p>
-
-It can be high even when the predicted taxon name is wrong, provided the calls are consistent. F1 purity combines this recall with the precision of *m*(*t*) over every read receiving that prediction. The two purity values diverge when several true taxa collapse onto the same predicted name.
-
-### Tiny example
-
-Take six reads:
-
-```text
-true: A A A B B B
-pred: A A A A B B
-```
-
-- Current F1, accuracy, and micro-F1 are 5/6 ≈ 0.833.
-- For A, precision is 3/4 and recall is 1.
-- For B, precision is 1 and recall is 2/3.
-- Macro-F1 is about 0.829.
-- Accuracy purity is 5/6 because the majority prediction for each true class is correct.
-
-If every read were called A, accuracy would be 0.5, accuracy purity would be 1, and F1 purity would be 2/3 because both true taxa share one majority prediction.
-
-## OPAL-style profile scores
-
-[OPAL](https://github.com/CAMI-challenge/OPAL) scores taxonomic profiles rather than individual read labels. With `viz.opal: true`, SAMOVAR calculates the main OPAL-style values in Python independently of the external OPAL CLI.
-
-The OPAL CLI is optional:
-
-```bash
-./install.sh OPAL
-# or
-SAMOVAR_INSTALL_OPAL=1 ./install.sh
-```
-
-When OPAL is enabled with `--viz-opal` and the optional executable is configured/available, visualization also writes CAMI `.profile` files and OPAL HTML under `<plots>/opal/`. `SAMOVAR_OPAL=0` disables this external CLI only; built-in OPAL-style numeric metrics remain enabled by `--viz-opal`. With `viz.opal: false`, the external program is not invoked.
-
-Presence in these metrics refers to taxa, not reads. Unclassified labels are ignored. L1 and Bray-Curtis use relative abundances over classified reads.
-
-- **Weighted UniFrac error** requires the OPAL CLI and a taxonomy tree. It is not calculated by the Python fallback.
-- **L1 norm error**, from 0 to 2, is Σ |â<sub>t</sub> − a<sub>t</sub>|.
-- **TP, FP, and FN of taxa** count presence in the gold and predicted profiles.
-- **Completeness** is TP / (TP + FN).
-- **Purity** is TP / (TP + FP).
-- **OPAL F1** is the harmonic mean of completeness and purity.
-- **Jaccard** is TP / (TP + FP + FN).
-- **Shannon diversity and equitability** are available in OPAL HTML, but not in SAMOVAR's Python table.
-- **Bray-Curtis distance** is Σ |â<sub>t</sub> − a<sub>t</sub>| / Σ (â<sub>t</sub> + a<sub>t</sub>).
-
-`opal_scores.png` contains completeness, purity, OPAL F1, Jaccard, L1, and Bray-Curtis. Their CSV columns are `completeness`, `opal_purity`, `opal_f1`, `jaccard`, `l1_norm`, and `bray_curtis`, with `opal_tp`, `opal_fp`, and `opal_fn` for the counts.
+`samovar prepare` records `viz.full`, `viz.opal`, `viz.metrics_sample` and `viz.metrics` in the scoring config. `--viz-full` adds detailed heatmaps and correlation plots; profile metrics are computed independently of this option. `--viz-opal` requests external OPAL when installed. `--viz-metrics-sample N` samples the generic read-quality calculation; rank-aware binning and profile scores use their own stage data. `samovar multiqc --output_dir RUN` rebuilds the report from completed artifacts.
 
 ## Spearman heatmaps and MultiQC
 
