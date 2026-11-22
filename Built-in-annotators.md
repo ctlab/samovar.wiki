@@ -70,7 +70,7 @@ samovar prepare --output_dir RUN \
   --kmer-encoder-test "kmer_encoder . --k 3"
 ```
 
-Both `kmer2` and `kmer_encoder` use canonical k-mers by default; pass `--no-reverse-complement` for strand-specific frequencies. Existing trained encoder models retain the strand mode used for training.
+Both `kmer2` and `kmer_encoder` use canonical k-mers by default; pass `--no-reverse-complement` for strand-specific frequencies. Existing trained encoder models retain the strand mode used for training. Existing reprofilers trained with strand-specific k-mer columns require the same `--no-reverse-complement` setting or retraining.
 
 With `DB=.` the encoder stops at the frequency vector. Supplying a trained `.pt` file switches it to latent features.
 
