@@ -58,8 +58,9 @@ During namespace checking, a numeric taxid absent from the local NCBI dump is `u
 
 | Tool | Prepare token | Columns |
 |---|---|---|
-| `kmer2` | `--kmer2-test "kmer2 ."` | The 16 dinucleotide count columns `AA` through `TT`. |
-| `kmer_encoder`, frequency mode | `--kmer-encoder-test "kmer_encoder ."` | L1-normalized k-mer frequencies. The default is k=4, so columns are the 256 names from `AAAA` through `TTTT`. |
+| `kmer2` | `--kmer2-test "kmer2 ."` | Ten canonical dinucleotide counts, combining each k-mer with its reverse complement. |
+| `kmer-cluster` | `--kmer-cluster-test "kmer-cluster ."` | A categorical cluster ID from normalized k-mer frequencies, using one model for the initial cohort and regenerated reads. |
+| `kmer_encoder`, frequency mode | `--kmer-encoder-test "kmer_encoder ."` | L1-normalized k-mer frequencies. The default is k=4, so there are 136 canonical columns. |
 | `kmer_encoder`, latent mode | `--kmer-encoder-test "kmer_encoder MODEL.pt"` | Autoencoder latent columns `z0` through `z{L-1}`; the default latent size is 64. |
 
 Pass encoder options as extra flags:
@@ -69,7 +70,35 @@ samovar prepare --output_dir RUN \
   --kmer-encoder-test "kmer_encoder . --k 3"
 ```
 
+Both `kmer2` and `kmer_encoder` use canonical k-mers by default; pass `--no-reverse-complement` for strand-specific frequencies. Existing trained encoder models retain the strand mode used for training.
+
 With `DB=.` the encoder stops at the frequency vector. Supplying a trained `.pt` file switches it to latent features.
+
+## k-mer cluster feature
+
+Register the built-in feature extractor from a SAMOVAR checkout and check its
+annotator contract:
+
+```bash
+samovar tools import --name kmer-cluster --type feature \
+  --exec-path /path/to/samovar/src/samovar/kmer_cluster.py --pytest
+samovar prepare --output_dir RUN \
+  --kmer-cluster-test "kmer-cluster . -k 4 --min-clusters 1 --max-clusters 20 --max-reads 50000 --sampling proportional --seed 0"
+```
+
+The model is fitted on initial reads once and stored under
+`RUN/kmer_cluster_models/<run-name>/model.joblib`. Initial and regenerated
+reads use the same model. Resume checks model settings and initial input files;
+keep the model when moving or applying a run. To use a previously fitted model,
+provide its path instead of `.` and the same options used when training it.
+
+`-k` accepts 1–8. `--sampling proportional` samples reads uniformly over the
+cohort; `--sampling balanced` gives each initial sample the same maximum number
+of training reads. `--memory-mb` bounds the training matrix and batches
+(default 256). The extractor chooses a candidate number of clusters using the
+maximum distance from the line connecting the ends of the normalized inertia
+curve. This is an elbow heuristic, not a guarantee of an optimal cluster count.
+Reads without an A/C/G/T k-mer have a missing cluster feature. By default, reverse-complement k-mers share one canonical column; palindromes have one column of their own. Add `--no-reverse-complement` to use strand-specific columns. The selected mode is saved with the model.
 
 ## Training kmer_encoder and metauto
 
