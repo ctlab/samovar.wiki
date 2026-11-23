@@ -52,6 +52,21 @@ SE files keep their bare names through staging, QC, annotation, sorting, and cac
 
 `samovar prepare` rejects such collisions with the sample name and conflicting paths. It also checks the destination `initial/`: a different source must not replace an existing sample. Staging validates all transfers before writing files. Reusing the same links or unchanged copied files for a resumed run is allowed. Give distinct sample stems to distinct inputs; changing only the extension does not create a new sample.
 
+## Interleaved paired reads
+
+For paired reads interleaved in a single FASTQ, mark the technology group at
+prepare time, for example `--interleaved illumina,bgi` (or repeat the option).
+The YAML `interleaved` setting accepts the same comma-separated names or a list.
+Files need a technology suffix such as `sample_illumina.fastq`; if no input
+matches the requested groups, setup fails with an error. A symlink with such a
+name can be used without modifying the original file.
+
+During `setup_reads`, consecutive records must have matching read IDs in R1/R2
+order. `/1` and `/2` and CASAVA mate fields are checked when present. Valid
+input is split into paired FASTQ files in the run directory before QC and
+annotation; the original input files are preserved. Odd, empty, malformed or
+mismatched input fails before paired files are published.
+
 ## Checkpoint steps
 
 These are the canonical checkpoint names, in execution order:
