@@ -154,6 +154,11 @@ Samples with distinct names retain them. If any source samples collide, all sour
 
 `.log/merge.yaml` records source paths, exact sample mappings, and each source's prepare arguments loaded from Hydra. Actual artifacts determine which samples are present; Hydra alone does not enumerate files produced after prepare. Non-sample reports and logs are preserved under `.log/merge_sources/runN/` instead of colliding in sample directories. Sources must use the same annotator definitions (names, commands, databases and flags); worker counts may differ.
 
+When branching, copied stage artifacts are materialized even if the source files
+are symbolic links; the new run therefore needs disk space for those copies.
+A subsequent `samovar prepare` uses the branch's own `initial/` reads unless
+an input directory or configuration is explicitly supplied.
+
 Other run-level commands:
 
 ```bash
