@@ -156,8 +156,10 @@ Samples with distinct names retain them. If any source samples collide, all sour
 
 When branching, copied stage artifacts are materialized even if the source files
 are symbolic links; the new run therefore needs disk space for those copies.
-A subsequent `samovar prepare` uses the branch's own `initial/` reads unless
-an input directory or configuration is explicitly supplied.
+For a run prepared with `--input_dir`, a subsequent `samovar prepare` uses the
+branch's own `initial/` reads unless a new input directory or configuration is
+explicitly supplied. Runs prepared from an input configuration still need that
+configuration available when preparing a branch.
 
 Other run-level commands:
 
