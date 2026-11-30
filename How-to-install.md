@@ -90,11 +90,11 @@ auto-detection does not apply, and `--project /path/to/analysis` to pick the
 destination. `./install.sh ask` and `./install.sh full ask` offer the same step
 interactively; opt out with `SAMOVAR_INSTALL_HARNESS=0`.
 
-`N_reads` alone is not a hard cap with `rescale_abundance=false`: pooled tables
-retain their mass. Current `concat_weighted` also ignores
-`rescale_abundance=true`, so do not promise fixed depth with that combination.
-Other methods may support rescaling through prepare's public `--input_config`
-YAML; verify their actual regenerated FASTQs. Default generation can distribute
+`concat` and `concat_weighted` create one community from the selected tools and
+samples. When `N_reads` is set, its table totals that number; `N` must be omitted
+or set to 1. Other methods have their own rescaling semantics. Verify the actual
+regenerated FASTQs, since simulation and filtering can change realized reads.
+Default generation can distribute
 the supplied genome pool across samples; it does not promise every taxon in
 every sample.
 
