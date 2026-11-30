@@ -61,6 +61,71 @@ You can also edit the JSON by hand. Unknown extra keys are ignored; keep the nes
 
 For external hybrid inputs, use a shared sample prefix: `s1_illumina_R1.fastq`, `s1_illumina_R2.fastq`, and `s1_ont.fastq` (compressed FASTQ is also supported). During `setup_reads`, SAMOVAR retains these libraries and creates `s1_full.fastq` containing all sequences for single-end classification. Downstream stages see one sample, `s1_full`; hybrid assembly receives the original short-read pair and ONT library. The same applies to other supported short-read technology suffixes and `nanosim3`. Multiple short-read or long-read libraries for the same prefix require explicit disambiguation and are rejected during `prepare`.
 
+### Pooling per-read taxonomic binning
+
+Use the versioned `reads_manifest.tsv` to identify biological samples and their
+libraries. `generate` writes it automatically. An external manifest has one
+file per row, with columns `sample_id`, `path`, `library_id`, `technology`,
+`layout`, `mate`, `generation_id`, `repeat_id`, followed by optional `pool`,
+`hybrid`, `settings`. Paired files are separate rows with `R1` and `R2`.
+
+Prepare YAML can assign generated samples to pools and select the tool that
+consumes those pools:
+
+```yaml
+pool_groups:
+  pool_a: ['1', '2']
+  pool_b: ['3', '4']
+routing:
+  initial:
+    kraken2: {pool: pool}
+```
+
+```bash
+samovar prepare --input_config pooling.yaml --output_dir RUN \
+  --kraken2-test 'kraken2 MY_INDEX'
+samovar exec --output_dir RUN
+```
+
+Keys under `routing.initial` are annotator run names or tool types; a run name
+overrides its tool type. `annotator` selects per-read annotators as a group.
+The first version selects the manifest's `pool` column. `pool_groups` is a
+convenience for assigning all libraries of each listed sample to that column;
+it is optional when the input manifest already records the pools. All samples
+must be assigned when pooling is selected. Mixed pooled/unpooled inputs fail.
+
+Snakemake groups compatible technologies/layouts separately and retains
+synchronized R1/R2 inputs. Assignments are separated back into biological
+samples before the normal incremental combiner. Every taxonomic and feature
+field supported by the annotator contract is preserved, including unclassified
+assignments. Missing, duplicate or conflicting membership is an error. Native
+sample-level profiler results cannot be depooled; in this first version, run
+native profiles separately from a routed per-read stage.
+
+CAT stores a scoped, unique fragment key in `seq`, with original `read_id` and
+`library_id` columns. Two libraries may share an original read name without
+merging their fragments. Both mates contribute one fragment. Durable provenance
+lives under `initial_annotations/.membership/`; temporary pooled FASTQ stays
+under `.tmp`, while native pool reports remain under `initial_reports/pools/`.
+Profile scoring uses biological sample IDs and actual working libraries,
+counting each paired fragment once.
+
+If a per-read adapter emits the same assignment for both mates, identical rows
+are collapsed to one fragment. Different assignments for one pair are an error:
+the adapter must return an explicit fragment-level result rather than relying
+on row order. Empty assembly results still declare their output columns, so
+other annotator columns retain the same identities across samples.
+
+Only the selected initial tools pool across samples. Other per-read tools in
+that routed stage retain per-sample execution and compatible fragment keys.
+Assembly read mapping remains per sample. Regenerated communities do not
+inherit an initial pool assignment: routing them requires their own manifest.
+Changing routing or pool groups after annotation requires a fresh run
+directory; repeating the same configuration can resume completed work.
+
+See the repository's `examples/pooling/` for four samples, a locally built
+Kraken2 index, assembly features, regeneration, reprofiling and MultiQC.
+
 ### Runtime selection and paths
 
 The public launcher and generated scripts select Python from `compilers.python` in the install config. An ambient `PYTHON_PATH` or a different `python` / `python3` first in `PATH` does not override it. Snakemake and external tools are resolved through the same main config (`tools.<name>.exec.path`, with `tool_envs` compatibility); classifier environments are not added to the shared pipeline `PATH`.
