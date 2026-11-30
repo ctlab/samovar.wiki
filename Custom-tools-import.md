@@ -2,6 +2,11 @@
 
 Register an executable in the install config (`tools.<name>`) so `prepare` / `exec` / `resolve_executable` find it without a full `./install.sh`. Annotator indexes use the same CLI with `--type database` (writes `databases.*`, not `tools.*`).
 
+For an assistant-guided import, install the portable SAMOVAR harness and use
+the [`samovar-tools-import` skill](https://github.com/ctlab/samovar/blob/0.16%2B/Agents/skills/samovar-tools-import/SKILL.md).
+It guides contract selection, tool-specific tests, the existing `--pytest`
+contract check, and a smoke test in the consuming stage.
+
 ```bash
 samovar tools import \
   --name kaiju \
