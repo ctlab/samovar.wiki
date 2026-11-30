@@ -118,7 +118,11 @@ other annotator columns retain the same identities across samples.
 
 Only the selected initial tools pool across samples. Other per-read tools in
 that routed stage retain per-sample execution and compatible fragment keys.
-Assembly read mapping remains per sample. Regenerated communities do not
+Select `assembly: {pool: pool}` to assemble and bin each pool once. The
+resulting reference is mapped separately for every original sample/library;
+`sample` in CAT remains the biological sample. Short paired inputs and long
+inputs retain their native roles. Both `homology` and `map-initial` use this
+selection, and stable MAG IDs share the assembly run's catalog. Regenerated communities do not
 inherit an initial pool assignment: routing them requires their own manifest.
 Changing routing or pool groups after annotation requires a fresh run
 directory; repeating the same configuration can resume completed work.

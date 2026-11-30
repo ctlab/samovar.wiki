@@ -24,6 +24,36 @@ samovar prepare --output_dir RUN --assembly-test "assembly ." --mag-mode map-ini
 
 See `examples/mag_identity/`.
 
+## Linked samples and pooled assembly
+
+Select pools in prepare YAML using the same input manifest and routing as
+per-read binning:
+
+```yaml
+pool_groups:
+  pool_a: ['1', '2']
+  pool_b: ['3', '4']
+routing:
+  initial:
+    assembly: {pool: pool}
+```
+
+Each pool is assembled and binned once. The resulting MAG reference is mapped
+separately for every original sample/library, preserving PE and ONT inputs
+rather than mapping the concatenated pool. CAT retains biological sample IDs,
+original read/library provenance and unique scoped fragment IDs. Read IDs may
+collide between libraries; mates still count as one fragment. Per-library
+mapping artifacts live in the assembly work directory's `mapping/` subfolder.
+Compatible short/long roles are kept separate; incompatible pooled library
+layouts fail explicitly.
+
+The selection applies to both MAG modes. `homology` shares stable identities
+through `MAG/<assembly-run-name>/catalog.tsv`. `map-initial` builds each selected
+pool once before freezing the initial catalog, then maps every library to that
+completed reference. A missing or modified frozen reference remains an error.
+Other selected tools retain their own routing; adding assembly pooling does
+not turn biological samples into pool-level profiles.
+
 ## Frozen initial MAG mapping
 
 `--mag-mode map-initial` adds an initial-cohort dependency before read assignment. Initial samples are processed in sorted order through the existing assembler/binning/stable-ID contracts. The catalog is completed only after every initial sample has contributed. An empty assembly contributes no MAG; an unavailable or failed external tool is an error, rather than an identity fallback.
