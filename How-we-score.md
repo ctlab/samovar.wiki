@@ -27,6 +27,14 @@ For regenerated profiles, truth from the actual reads sent to the annotators is 
 
 For rank-aware binning, TP is a correct target-rank assignment or descendant, VP an ancestor above that rank, FN unclassified, and FP a wrong lineage. Sensitivity = TP/(TP+VP+FN+FP), PPV = TP/(TP+FP), and F1 is their harmonic mean. Unknown lineages/truth are unscorable and counted separately. Mates are counted as one fragment only where their identities and assignments can be reconciled; uncertain pairs are unscorable.
 
+`binning_scores.csv` records `rank`, `schema`, `taxonomy`, `taxonomy_version`,
+`sample`, `tool`, `unit`, `truth_source`, `tp`, `vp`, `fn`, `fp`,
+`unscorable`, `total`, `ppv`, `sensitivity`, `f1`, `coverage`,
+`classified_at_rank` and `reason`. The reason column describes unavailable
+metrics and unscorable cases such as missing mates, duplicate read IDs or
+disagreement between mates. A combined PE row represents one fragment;
+unreconciled mates do not count as two independent successful assignments.
+
 Profile R² uses aligned relative abundance vectors at the same rank and compatible basis/normalization: `1 − sum((prediction − truth)²) / sum((truth − mean(truth))²)`. It is undefined for zero truth variance. False predicted taxa are retained. For `normalization: all`, the unclassified mass participates in quantitative comparison, while taxid 0 is excluded from taxon presence counts. Presence-only ground truth never produces R². The optional external OPAL integration is requested explicitly and is not needed for built-in profile metrics.
 
 Existing `read-quality-v1` and legacy files retain their historical meanings; their former `f1` is not relabelled as rank-aware F1. Rebuilding MultiQC reads saved results without recomputing scores. Repeat summaries keep sample, rank, basis and truth source separate.

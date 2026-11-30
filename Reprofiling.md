@@ -39,6 +39,16 @@ samovar prepare --output_dir RUN \
   --flags linear "--C 1 --max-iter 500 --use-priors"
 ```
 
+For `rfc2`, configure the forest and abstention thresholds using ML flags:
+
+```bash
+samovar prepare --output_dir RUN --reprofiler rfc2 \
+  --flags ml "--n-estimators 100 --min-confidence 0.8 --min-class-count 2"
+```
+
+Without these flags, the defaults shown above apply. The fitted model stores
+the effective settings for prediction.
+
 When `--use-priors` has abundance information for at least two taxa, the linear model uses balanced class weights.
 
 ## Inputs
@@ -57,7 +67,34 @@ Legacy models without a preprocessing schema remain usable when their only featu
 
 For assembly mapping, categorical encoding preserves an existing MAG identity; it does not establish biological equivalence. In `map-initial`, all initial samples share one stable MAG catalog per assembly annotator, and regenerated reads map back to that frozen reference. See [Assembly-based-annotation](Assembly-based-annotation).
 
-If no usable training rows contain `true`, SAMOVAR can only pass through an existing truth column; it cannot learn a biological correction from unlabeled reads.
+If no usable training rows contain `true`, model training fails: evaluation
+truth is never copied into SAMOVAR predictions.
+
+## Resampling the training table
+
+To match selected initial-sample distributions before fitting, supply a YAML
+file to `samovar prepare --resampling-config resampling.yaml`:
+
+```yaml
+tool: builtin
+mode: separate
+columns: [taxID_kraken2_0, length]
+groups:
+  - name: cohort_a
+    samples: [sample_a, sample_b]
+    dataset: regenerated
+    size: 1000
+```
+
+Each group lists its initial samples, regenerated dataset and explicit number
+of training rows. `mode` can also be set per group; it is `separate` or
+`finetune`, and the selected reprofiler must support that mode. Matching
+columns must exist in both tables; initial truth and SAMOVAR predictions are
+not allowed. Single-database indexed and unindexed taxID names are reconciled.
+The resampler draws complete regenerated rows with replacement. Its output
+`reprofiled_annotations/resampled_training_table.csv` retains truth and draw
+provenance; `resampling.json` records the solver, seed, support gaps and
+residual mismatch. Native profiler outputs are not resampled by this operation.
 
 ## Feature importance
 

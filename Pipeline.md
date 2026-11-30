@@ -179,6 +179,15 @@ samovar convert -i RUN/initial_annotations -o counts --to abundance
 samovar methods --output_dir RUN
 ```
 
+For explicit sample and library metadata, set `reads_manifest: reads_manifest.tsv`
+in the YAML passed to `samovar prepare --input_config`. The required columns
+of the tab-separated version-1 manifest are, in order, `sample_id`, `path`, `library_id`, `technology`,
+`layout`, `mate`, `generation_id` and `repeat_id`; optional columns are `pool`,
+`hybrid` and `settings`, in that order. Each row describes one input file;
+paired libraries have separate R1 and R2 rows. Relative paths are resolved
+against the manifest's directory. The run records a copy and checksum under
+`.log/`; the manifest must agree with files supplied to the run.
+
 ## Temporary files
 
 Pipeline scratch files live in `.tmp/` under the relevant stage output directory. This includes annotation locks, combiner sort/merge workspaces and staging CSVs, pooled ISS reads and references, ISS worker fragments, samovaR staging, external table-regenerator input staging, and in-place FASTQ tagging files. Short-lived helper files that already use an automatically cleaned system temporary directory remain there. ISS publishes only its final R1/R2 files after a successful simulator invocation.
