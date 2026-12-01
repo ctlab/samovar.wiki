@@ -136,3 +136,49 @@ It returns a `ReprofileResult` containing the output tables and, when available,
 The default export stage processes the `taxid_SAMOVAR` columns and writes profiles under `exports/reprofiled/`. The default corrector is `logistic`, just as for per-annotator output. See [Annotation-export](Annotation-export).
 
 For class balancing and generated-sample strategies, see [Oversampling-for-ML](Oversampling-for-ML).
+
+## Run lifecycle and portable reproduction
+
+`samovar branch --start-point STEP SOURCE DEST` copies completed artifacts
+before STEP and prepares an independent input configuration under `.log`.
+Its manifest refers to copied reads, including library and routing metadata.
+Imported profile/truth files and resampling configuration travel with the
+branch. Prepare the branch and continue with `samovar exec`; source sample IDs
+remain biological identities. Branch destinations cannot contain their source
+or be inside it. Changing completed regeneration settings requires a branch
+before regeneration, not silent reuse of old FASTQ.
+
+A normal `samovar apply` uses its saved model without training on the new
+sample. It clears the source run's input truth and membership. For routed
+inputs provide `reads_manifest.tsv` in the new input directory, with the new
+samples and pools. Grouped models currently need an explicit new-sample group
+assignment and cannot be applied by merely copying model files.
+
+`samovar merge` carries compatible typed profiles and their metadata, and
+namespaces source pools so unrelated runs cannot silently share one pool.
+Both sources must use manifests when merging manifest inputs. Scoped fragment
+IDs are updated with the renamed samples while original read IDs stay intact. Different units,
+profile metadata, frozen MAG references, fitted feature models or regeneration
+schemas/configurations produce explicit errors before replacing a destination.
+Use an initial merge followed by new regeneration when completed regenerated
+artifacts are incompatible. Fitted correction models, resampled training tables
+and downstream reports are invalidated; they are not inherited from one input
+as though they described the merged data. Merge with external profile truth is
+currently unsupported; keep those source-specific benchmarks separate. Different
+external read truth files cannot be inherited from just one merge input.
+
+Model checkpoints record config identity and file size/mtime for training and
+prediction tables, typed profile metadata and saved models. A changed model or
+configuration reruns reprofiling and its report, retaining completed upstream
+simulation. Old timestamp-only checkpoints keep their historical behavior;
+use `--redo` when deliberately rebuilding those results.
+
+Full `samovar export SOURCE -o run.tgz --config full` includes staged inputs,
+manifest metadata, input truth, typed profiles, frozen MAG/feature models and
+saved correction models. `samovar reproduce run.tgz --output_dir DEST` stores
+bundled inputs under DEST so links survive removal of temporary extraction.
+It replays a single repeat child as one run rather than creating another copy
+of its parent repeat package. Slim bundles retain their original external
+input requirements. Genome FASTA libraries and external databases continue to
+use the shared install config and catalog/download mechanism; full export
+does not silently pack those shared libraries.

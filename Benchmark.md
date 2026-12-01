@@ -16,6 +16,19 @@ An explicit endpoint at or before `viz_initial` is kept. A later endpoint, or a 
 
 `--repeat N` also works on an existing FASTQ directory (`samovar prepare --input_dir READS --output_dir PKG --repeat 3`): each repeat draws the same number of single reads or paired fragments with replacement (`fastq-bootstrap`), keeping mate pairing and header or `--initial-ground-truth-table` taxids intact while leaving the source files untouched.
 
+Repeat bootstrap also accepts a `reads_manifest` through prepare YAML. Each
+library is drawn independently while paired ends share one draw. Interleaved
+libraries are normalized to PE. Child manifests preserve biological sample,
+library, technology, pool and hybrid roles and point at their own files.
+Bootstrap read identifiers include the library to keep overlapping source names
+unambiguous. The original FASTQ remain untouched. Changing a recorded bootstrap
+source requires a fresh package rather than reusing completed checkpoints.
+
+An explicit `--repeat 1` uses the same `out_0001` package layout and still runs
+the selected `full` or `benchmark` mode; it is not a nested repeat series.
+Completed repeat checkpoints are reused. A changed fitted model or its config
+reruns its reprofiling stage and report, while retaining read generation.
+
 The summary charts are:
 
 - repeat status, including a failed or empty repeat
