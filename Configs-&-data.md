@@ -122,13 +122,93 @@ Select `assembly: {pool: pool}` to assemble and bin each pool once. The
 resulting reference is mapped separately for every original sample/library;
 `sample` in CAT remains the biological sample. Short paired inputs and long
 inputs retain their native roles. Both `homology` and `map-initial` use this
-selection, and stable MAG IDs share the assembly run's catalog. Regenerated communities do not
-inherit an initial pool assignment: routing them requires their own manifest.
+selection, and stable MAG IDs share the assembly run's catalog. Regeneration writes
+its own library manifest and inherits the selected routing unless
+`routing.regenerated` overrides it; see the template rules below.
 Changing routing or pool groups after annotation requires a fresh run
 directory; repeating the same configuration can resume completed work.
 
 See the repository's `examples/pooling/` for four samples, a locally built
 Kraken2 index, assembly features, regeneration, reprofiling and MultiQC.
+
+### Regeneration library templates
+
+With manifest inputs, regenerated communities retain separate sequencing
+libraries. Paired libraries write synchronized R1/R2 files; single-end libraries
+write one FASTQ without a mate suffix. Interleaved input becomes PE output.
+The generated manifest is authoritative for downstream sample identity,
+library identity, technology and routing. Every selected analysis tool sees
+these inputs, independently of which initial tool supplied the community.
+
+`--N_reads` during prepare sets total fragments **per regenerated community**,
+not per library or mate. Libraries divide this depth in proportion to realized
+initial fragment counts after QC. Empty source profiles produce valid empty
+libraries. A generator's realized depth may differ from the requested depth;
+both are recorded, and a positive-depth library cannot silently be empty.
+
+| Table mode | Communities and provenance | Library template |
+| --- | --- | --- |
+| `direct` | One community per source sample/profile; source tool/database remains distinct. | Inherit that sample's libraries and pool, namespaced by source profile. |
+| `concat`, `concat_weighted` | One synthetic community combining all selected samples/tools. | Inherit a common compatible template; create a new synthetic pool. Original pools are provenance only. |
+| `bootstrap`, VAE, GLM, CAMISIM table, R and imported table generators | Use the communities emitted by the chosen table generator; record all contributing initial samples without inventing a biological parent. | Inherit a common compatible template or require explicit selection. |
+
+Different pool names alone do not make templates incompatible. Conflicting
+technologies, library layouts, models or flags require an explicit template.
+A global community may contain several libraries. Choose an initial sample's
+sequencing template and optionally override its library weights in prepare YAML:
+
+```yaml
+regeneration_mode: concat_weighted
+regeneration:
+  template: sample_a
+  library_weights:
+    short: 0.8
+    long: 0.2
+```
+
+Weights must cover every library in the selected template, be finite and
+nonnegative, and have a positive sum. Alternatively define the libraries
+explicitly using registered read generators:
+
+```yaml
+regeneration:
+  template:
+    libraries:
+      - library_id: short
+        technology: illumina
+        layout: pe
+        reads_generator: iss
+        model: hiseq
+        weight: 4
+      - library_id: long
+        technology: ont
+        layout: se
+        reads_generator: nanosim
+        weight: 1
+```
+
+Explicit libraries also accept `extra_flags`, `read_length` and `hybrid`.
+When source simulation settings cannot establish a compatible generator,
+select one explicitly rather than silently simulating another technology.
+Hybrid simulator flags require an explicit per-library template.
+
+The library planner reuses the selected table generator's output and ordinary
+read-generator adapters. Unsupported generator inputs remain explicit errors;
+no table mode is substituted. With manifest/template inputs, selecting several
+competing table-generation modes in one prepare is currently unsupported:
+select one mode explicitly. Native sample profilers currently require one
+library per regenerated community; select a single-library template when
+using them. This limitation does not flatten libraries for per-read tools or
+invent depooling for native profiles.
+
+`regenerated/.regeneration.json` records community lineage, source tool/database
+configurations and source profile paths, requested abundance, selected reference
+and actual taxid, library settings, requested/realized depths and effective
+seeds. FASTQ IDs preserve requested taxid separately from actual reference
+truth. `regenerated/reads_manifest.tsv` feeds the same routing interface as
+initial input. Resume preserves completed artifacts; changing the regeneration
+mode, depth, seed, template or selected reference after simulation requires a
+fresh run or branch.
 
 ### Runtime selection and paths
 
