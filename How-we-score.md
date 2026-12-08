@@ -110,6 +110,22 @@ values supporting different taxa return `0` without falling back to mean.
 Unique vote-count majorities remain unchanged. Raw scores from incompatible
 calibration contexts are never compared by either path.
 
+`consensus.min_confidence` is optional (`null` or omitted means no threshold).
+Use only a cutoff validated for the declared calibration protocol. It applies
+to mean/local tie decisions in normalized `[0, 1]` units, including when the
+original confidence scale is percent. Values below the cutoff abstain;
+equality is accepted. Unique vote-count majorities are unaffected. This setting
+is separate from RFC2/model thresholds and cannot be applied to `abstain`.
+
+Assignments record `abstained`, the applicable `min_confidence`, and reasons
+such as `low_confidence`, `missing_confidence`, `incompatible_calibration`,
+`unresolved_tie` or `no_votes`. A rejected assignment has no numeric selected
+confidence. `consensus_summary.csv` records per-sample read, assigned and
+abstained counts, assignment coverage, abstention rate and reason counts on
+all original rows, before truth filtering or metric subsampling. This
+assignment coverage is distinct from confidence-observation coverage in
+`consensus_confidence.csv`.
+
 ## Visualization options
 
 `samovar prepare` records `viz.full`, `viz.opal`, `viz.metrics_sample` and `viz.metrics` in the scoring config. `--viz-full` adds detailed heatmaps and correlation plots; profile metrics are computed independently of this option. `--viz-opal` requests external OPAL when installed. `--viz-metrics-sample N` samples the generic read-quality calculation; rank-aware binning and profile scores use their own stage data. `samovar multiqc --output_dir RUN` rebuilds the report from completed artifacts.
