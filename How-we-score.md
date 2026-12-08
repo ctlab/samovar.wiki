@@ -39,6 +39,27 @@ Profile R² uses aligned relative abundance vectors at the same rank and compati
 
 Existing `read-quality-v1` and legacy files retain their historical meanings; their former `f1` is not relabelled as rank-aware F1. Rebuilding MultiQC reads saved results without recomputing scores. Repeat summaries keep sample, rank, basis and truth source separate.
 
+## Read-level consensus
+
+When no fitted SAMOVAR prediction is present, read-quality reports include a
+consensus of the annotators' classified votes. A unique majority is retained.
+Ties between different maximum-count taxids, and reads with no classified
+votes, return taxid `0`. Column order, truth, features and confidence fields
+do not supply extra votes. This decision does not replace ML predictions.
+
+The prepare input YAML records the policy for execution, apply and reproduction:
+
+```yaml
+consensus:
+  strategy: abstain
+```
+
+The report stage writes `consensus_assignments.csv` with read/sample identities,
+`taxID_consensus`, `strategy`, `source`, `reason` and `fallback`. Selection uses
+the original taxids before display-rank mapping and metric subsampling. Scoring
+and per-taxon plots consume that same selected result. Rebuilding MultiQC alone
+does not recompute it; use `samovar score annotators` to rescore annotations.
+
 ## Visualization options
 
 `samovar prepare` records `viz.full`, `viz.opal`, `viz.metrics_sample` and `viz.metrics` in the scoring config. `--viz-full` adds detailed heatmaps and correlation plots; profile metrics are computed independently of this option. `--viz-opal` requests external OPAL when installed. `--viz-metrics-sample N` samples the generic read-quality calculation; rank-aware binning and profile scores use their own stage data. `samovar multiqc --output_dir RUN` rebuilds the report from completed artifacts.
