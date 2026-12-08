@@ -60,6 +60,46 @@ the original taxids before display-rank mapping and metric subsampling. Scoring
 and per-taxon plots consume that same selected result. Rebuilding MultiQC alone
 does not recompute it; use `samovar score annotators` to rescore annotations.
 
+To resolve ties by mean internal confidence, declare the comparable output
+scales and calibration context explicitly:
+
+```yaml
+consensus:
+  strategy: mean
+  confidence:
+    taxID_classifier_A:
+      scale: probability
+      calibration: validated-protocol-v1
+    taxID_classifier_B:
+      scale: percent
+      calibration: validated-protocol-v1
+```
+
+Names refer to the annotation outputs; each reads its exact
+`<output>_confidence` column. `probability` accepts finite values in `[0, 1]`;
+`percent` accepts `[0, 100]` and divides by 100. Declaring the same calibration
+label asserts that these normalized values are comparable under that protocol;
+SAMOVAR does not learn calibration or infer it from raw scores. Undeclared,
+missing, nonnumeric, infinite and out-of-range values are unavailable. Zero is
+a valid observation.
+
+Means use all valid confidence observations in each original sample, including
+unclassified calls, before truth filtering and metric sampling. Each output has
+one mean for that sample. Among the maximum-vote candidates, the output with the
+highest usable comparable mean supplies the taxid; confidence is not summed by
+taxon. Equal best outputs supporting different taxa remain unclassified; equal
+best outputs supporting the same taxon can resolve it. Missing outputs are not
+assigned a zero mean; incompatible calibration contexts cannot choose a winner.
+
+`consensus_confidence.csv` records the sample, output, original scale,
+calibration, context, mean, observation count, context size and coverage.
+Assignments also record `selected_output` and the selected normalized
+`confidence`; abstentions do not acquire a numeric confidence. Changing the
+consensus configuration at prepare clears report checkpoints so the policy is
+applied on resume. Annotations are reused; the existing model lineage check
+may additionally refit when its scoring-config snapshot changes. Consensus
+does not become an ML feature or change the training algorithm.
+
 ## Visualization options
 
 `samovar prepare` records `viz.full`, `viz.opal`, `viz.metrics_sample` and `viz.metrics` in the scoring config. `--viz-full` adds detailed heatmaps and correlation plots; profile metrics are computed independently of this option. `--viz-opal` requests external OPAL when installed. `--viz-metrics-sample N` samples the generic read-quality calculation; rank-aware binning and profile scores use their own stage data. `samovar multiqc --output_dir RUN` rebuilds the report from completed artifacts.
