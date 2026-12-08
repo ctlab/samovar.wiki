@@ -100,6 +100,16 @@ applied on resume. Annotations are reused; the existing model lineage check
 may additionally refit when its scoring-config snapshot changes. Consensus
 does not become an ML feature or change the training algorithm.
 
+For per-read selection, set `strategy: local` and `fallback: mean` with the same
+explicit `confidence` declarations. Among outputs supporting maximum-vote
+candidates, local selection needs a complete set of usable comparable
+confidence values. The most confident output supplies the taxid. A missing,
+invalid or incomparable local set uses the sample-mean baseline instead;
+`source` and `fallback` record that choice and its cause. Equal valid best local
+values supporting different taxa return `0` without falling back to mean.
+Unique vote-count majorities remain unchanged. Raw scores from incompatible
+calibration contexts are never compared by either path.
+
 ## Visualization options
 
 `samovar prepare` records `viz.full`, `viz.opal`, `viz.metrics_sample` and `viz.metrics` in the scoring config. `--viz-full` adds detailed heatmaps and correlation plots; profile metrics are computed independently of this option. `--viz-opal` requests external OPAL when installed. `--viz-metrics-sample N` samples the generic read-quality calculation; rank-aware binning and profile scores use their own stage data. `samovar multiqc --output_dir RUN` rebuilds the report from completed artifacts.
