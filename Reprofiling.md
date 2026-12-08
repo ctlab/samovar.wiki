@@ -151,12 +151,16 @@ before regeneration, not silent reuse of old FASTQ.
 A normal `samovar apply` uses its saved model without training on the new
 sample. It clears the source run's input truth and membership. For routed
 inputs provide `reads_manifest.tsv` in the new input directory, with the new
-samples and pools. Grouped models currently need an explicit new-sample group
+samples and pools. When the input is a generated run's `initial/` directory,
+apply also reads that run's root `reads_manifest.tsv`, preserving library
+identities for subsequent merges. Grouped models currently need an explicit new-sample group
 assignment and cannot be applied by merely copying model files.
 
 `samovar merge` carries compatible typed profiles and their metadata, and
 namespaces source pools so unrelated runs cannot silently share one pool.
-Both sources must use manifests when merging manifest inputs. Scoped fragment
+Every source contributing reads or annotations to a stage must use a manifest
+when that stage has manifest inputs. An apply run that only reused the source's
+regenerated training data does not need a regenerated manifest of its own. Scoped fragment
 IDs are updated with the renamed samples while original read IDs stay intact. Different units,
 profile metadata, frozen MAG references, fitted feature models or regeneration
 schemas/configurations produce explicit errors before replacing a destination.

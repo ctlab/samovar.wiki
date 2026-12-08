@@ -187,6 +187,9 @@ of the tab-separated version-1 manifest are, in order, `sample_id`, `path`, `lib
 paired libraries have separate R1 and R2 rows. Relative paths are resolved
 against the manifest's directory. The run records a copy and checksum under
 `.log/`; the manifest must agree with files supplied to the run.
+Annotation uses the manifest's sample/library rows instead of discovering
+additional samples from other FASTQ files in the input directory. Original
+generated FASTQ and their staged library links do not become separate samples.
 
 ## Temporary files
 
