@@ -97,8 +97,11 @@ Assignments also record `selected_output` and the selected normalized
 `confidence`; abstentions do not acquire a numeric confidence. Changing the
 consensus configuration at prepare clears report checkpoints so the policy is
 applied on resume. Annotations are reused; the existing model lineage check
-may additionally refit when its scoring-config snapshot changes. Consensus
-does not become an ML feature or change the training algorithm.
+distinguishes consensus/visualization options from training dependencies.
+Changing these report options reuses a fitted model when its data and training
+settings are unchanged. Older checkpoints keep their strict checks until the
+next real fit upgrades them, so they may refit once after such a change.
+Consensus does not become an ML feature or change the training algorithm.
 
 For per-read selection, set `strategy: local` and `fallback: mean` with the same
 explicit `confidence` declarations. Among outputs supporting maximum-vote
