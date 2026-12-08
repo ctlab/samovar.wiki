@@ -57,6 +57,33 @@ Contract tests (run with `--pytest` or `pytest tests/test_tool_contracts.py --to
 
 The MAG pipeline is an outer **annotator**. Inner stages (`assembler`, `binner`, …) are documented on [Assembly-based-annotation](Assembly-based-annotation).
 
+### Optional confidence for each annotator output
+
+A headered annotator TSV can attach confidence to each taxonomic or feature
+output by appending `_confidence` to that output's exact name:
+
+```text
+seq  taxID_A  taxID_B  feat_gc  taxID_A_confidence  taxID_B_confidence  feat_gc_confidence
+r1   562      4932     0.4      0.9                 0.6                  1.0
+```
+
+Use tabs between fields. Each confidence column requires its corresponding
+output in the same table. The combined name appends `_confidence` to the
+renamed output, for example `taxID_myclf_0_A_confidence` belongs to
+`taxID_myclf_0_A`. Tool, database/run, and output identities stay together
+through incremental ingestion, CAT export, and resume.
+
+Confidence is optional. Empty cells remain missing; an absent estimate is not
+zero. It is never an additional taxonomic vote or a separate abundance table.
+The transport preserves annotator values without calibrating them: numerical
+comparison requires a consumer to declare compatible scales and calibration
+contexts. Unbound legacy fields named `confidence` or `feat_confidence` do not
+identify an output and are not automatically used to resolve consensus ties.
+
+Existing annotators that emit only taxonomic or feature values keep the same
+contract. Validate a custom executable with `samovar tools import --type
+annotator --pytest` before selecting it in `prepare`.
+
 ---
 
 ## Databases (`--type database`)
