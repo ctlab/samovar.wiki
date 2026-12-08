@@ -139,6 +139,11 @@ write one FASTQ without a mate suffix. Interleaved input becomes PE output.
 The generated manifest is authoritative for downstream sample identity,
 library identity, technology and routing. Every selected analysis tool sees
 these inputs, independently of which initial tool supplied the community.
+Regenerated sample IDs combine the community and source profile as `<community>_<source>`
+(e.g. `community_concat_weighted`) for both generated and supplied reads. Library
+filenames encode that ID separately. Ambiguous combinations are rejected; choose
+source names that produce distinct sample IDs. Existing completed runs keep their
+recorded identifiers until regenerated again.
 
 `--N_reads` during prepare sets total fragments **per regenerated community**,
 not per library or mate. Libraries divide this depth in proportion to realized
