@@ -57,6 +57,28 @@ Contract tests (run with `--pytest` or `pytest tests/test_tool_contracts.py --to
 
 The MAG pipeline is an outer **annotator**. Inner stages (`assembler`, `binner`, …) are documented on [Assembly-based-annotation](Assembly-based-annotation).
 
+## Reuse or prepare a catalog database
+
+```bash
+samovar import --ensure --type database --tool kraken2 --name standard_8GB
+samovar import --ensure --no-download --type database --tool kraken2 --name standard_8GB
+samovar build --type kraken2 --config_path genomes.yaml --db_path indexes/toy --index toy --if-missing
+```
+
+`--ensure` selects the exact tool/name from the install catalog. A ready index is
+reused; otherwise its stored download recipe or official URL is run with `PREFIX`
+set to the destination. Use `--url` for an archive and `--exec-path` to choose its
+destination. Without a recorded path, downloads go under `databases/TOOL/NAME`
+next to the install config. Failed downloads and missing index files are errors;
+`--no-download` checks without fetching. A usable existing index supplied with
+`--exec-path` can be registered without downloading. Another
+installed database is never silently substituted for the requested name.
+
+`build --if-missing` requires `--index`. It checks that catalog index before
+preprocessing or building; an absent index follows the usual build and registration
+path. Kaiju build YAML accepts `fetch_missing: false` to use local proteins/GFF or
+translate the supplied nucleotide FASTA without downloading extra annotations.
+
 ### Optional confidence for each annotator output
 
 A headered annotator TSV can attach confidence to each taxonomic or feature

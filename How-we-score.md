@@ -278,3 +278,20 @@ Select it with `concordance: my_concordance` in the prepare input YAML. The repo
 The returned dict contains `method`, `version`, `statistic`, `pvalue`, `n_samples`, `seed`, `permutations`, `status`, `reason`. A defined statistic must be finite; pvalue may be absent as a value (`None`) or within [0,1]. An undefined comparison supplies status/reason instead of a fake zero. The sample count must match the aligned matrices; additional fields are retained in the numeric JSON output. Contract import validates this schema without imposing Mantel-specific results.
 
 Mantel requires at least three shared samples, nonconstant distances and a positive integer permutation count. Other scorers may work with two samples. Technical errors or invalid scorer output remain explicit errors. Composition, matrices, coordinates and scorer provenance can be rebuilt from final artifacts without ground truth.
+
+## Compare raw and corrected abundances
+
+```bash
+samovar score correction --output-dir RUN --dest figures
+```
+
+This reuses completed annotations and an existing read-level model, fits the
+standard per-taxon logistic recall correction on regenerated read annotations, and
+compares raw/corrected initial profiles against initial per-read truth. It writes
+`comparison.csv`, `comparison_L1.png` and `comparison_R2.png`. Metrics use the same
+canonical profile scorer as other abundance comparisons, on classified relative
+abundances averaged over shared samples. Undefined R² remains NaN. Missing initial
+truth is an error; regenerated training truth never replaces evaluation truth.
+
+Independent organism-abundance profiles are not included in this read-recall
+comparison; use the profile correction and profile scoring stages for them.

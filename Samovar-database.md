@@ -114,3 +114,17 @@ See [Custom-tools-import](Custom-tools-import) for database imports and [Configs
 ## MetaPhlAn marker indexes
 
 `samovar build --type metaphlan` builds a small or full local marker index from `marker_fasta` and its matching trusted native `marker_metadata` (`.pkl`). It validates the pair and builds `.bt2l` through configured Bowtie2, with source checksums. Use this route for test DBs too; arbitrary whole-genome FASTA cannot replace marker metadata. See [Sample profiles](Sample-profiles).
+
+## A selected local reference view
+
+```bash
+samovar genome download --link --output-dir index-inputs GCF_000819615.1 562
+```
+
+`--link` downloads or reuses the selected genomes in the shared store, then links
+them into the explicitly supplied `--output-dir`. It prints the local paths and
+does not stage the whole catalog. Without `--link`, the usual download/output
+behaviour is unchanged. This is useful when building an index from selected
+references. Normal run `.genomes/` views also use links; existing run-local files
+remain readable, and a filesystem that rejects links produces an explicit warning
+before the compatibility copy fallback.
