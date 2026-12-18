@@ -26,6 +26,44 @@ The main configuration file specifies the paths to programs and data. This infor
 
 Run visualization settings use a `viz` mapping in the prepare YAML, or `--viz-full`, `--viz-opal`, `--viz-metrics-sample` and `--viz-metrics`. Prepare writes the resolved settings into `.log/configs/config_scoring.yaml` and the Hydra snapshot. See [Pipeline visualization modes](How-we-score#pipeline-visualization-modes) for defaults, metric selection and sampling.
 
+## Random seeds
+
+`samovar generate --seed 0` sets the generation base seed. In prepare YAML,
+`seed: 0` sets the shared downstream seed; `samovar prepare --seed 0` overrides
+that YAML value. The default is 42. A shared downstream seed across repeat
+runs is valid; prepare does not automatically replace it with independent seeds.
+
+Use the existing stage/tool flags for overrides, for example:
+
+```bash
+samovar prepare --output_dir run --seed 0 \
+  --flags table "--seed 7" \
+  --flags reads "--seed 11" \
+  --flags ml "--seed 19"
+```
+
+Overrides follow the existing flag order: imported tool flags, then run flags;
+for ML and scoring, named tool flags override group flags. The last explicit
+`--seed` in the merged flags wins over the shared config seed. Both `--seed 0`
+and `--seed=0` preserve zero. Python contract tools receive this resolved value
+in `config["seed"]`; native programs receive their adapter's supported options.
+This does not add a seed interface to programs that lack one, or guarantee
+bitwise reproducibility across program versions, hardware and thread counts.
+
+For generation repeats, a generator seed override defines the base seed.
+Each repeat still derives its own reproducible community/read seed. Ready-read
+bootstrap likewise derives a seed per repeat and preserves complete fragments.
+A fixed abundance input stays fixed while the read simulation is repeated.
+
+The Hydra snapshot retains `effective_seeds` for the shared, table-generator,
+read-generator and ML settings, together with `stage_configs`. These are stage
+seeds; individual library jobs can derive further seeds. Their actual seeds are
+stored in the regeneration plan and read manifest. Generated read-manifest settings name the base value `base_seed`; repeat
+manifests retain the base and derived seeds. ISS writes the actual argv and
+resolved seed for each native invocation in `.log/iss_commands.jsonl` under the simulation output directory. A shared simulation may produce reads for several samples
+and use different host/community seeds. Reproduce retains an explicit zero seed in
+its replayed command line; resume still rejects incompatible generation settings.
+
 ## Main config
 
 This file stores information about the program’s installation:
