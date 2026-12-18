@@ -83,6 +83,33 @@ Illumina and wgsim read tags precede the `/1` or `/2` mate suffix, for example `
 
 Genome filenames and catalog entries must resolve to a numeric taxid, or the FASTA must carry a numeric `taxid:` header tag. Arbitrary filenames are not silently assigned to taxid `1`. See [SAMOVAR database](Samovar-database#taxonomy-lookup-and-incomplete-cache-entries) for recovery after a temporary taxonomy-lookup failure. Existing affected FASTQs and downstream results must be generated again; cache repair does not rewrite old runs.
 
+## Hybrid libraries and regeneration
+
+For full runs, generate short and long reads as separate named libraries in the same output directory:
+
+```bash
+samovar generate --genome_dir GENOMES --n_samples 2 --generation illumina --reads_generator iss --output_dir RUN
+samovar generate --genome_dir GENOMES --n_samples 2 --generation ont --reads_generator nanosim --output_dir RUN
+samovar prepare --output_dir RUN
+samovar exec --output_dir RUN
+```
+
+The legacy `--reads_generator hybrid` output mixes technologies in a single library. It remains usable for initial-only analysis with `samovar prepare --mode benchmark`. A run whose stage window includes read regeneration rejects this mixed library during preparation, before annotation. SAMOVAR does not silently replace ONT reads with ISS reads.
+
+To deliberately regenerate a concrete library from an existing mixed input, set `regeneration.template.libraries` in the pipeline YAML, for example:
+
+```yaml
+regeneration:
+  template:
+    libraries:
+      - library_id: short
+        technology: illumina
+        layout: se
+        reads_generator: iss
+```
+
+This explicit template requests short reads only; it does not reconstruct the original hybrid. Each template library needs a concrete technology and a matching generator. Declaring `technology: hybrid` or `reads_generator: hybrid` is not a supported single-library template.
+
 ## Empty generated samples
 
 `--total_reads` is a per-sample budget: for ISS it counts paired fragments, so `--n_samples 2 --total_reads 20` requests 20 pairs for each sample. When no host genome is supplied, all of that budget goes to the metagenome; the default `host_fraction=RANDOM` does not reserve reads for an absent host. An explicitly named missing host genome is an error.
