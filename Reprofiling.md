@@ -135,7 +135,7 @@ It returns a `ReprofileResult` containing the output tables and, when available,
 
 The default export stage processes the `taxid_SAMOVAR` columns and writes profiles under `exports/reprofiled/`. The default corrector is `logistic`, just as for per-annotator output. See [Annotation-export](Annotation-export).
 
-For class balancing and generated-sample strategies, see [Oversampling-for-ML](Oversampling-for-ML).
+For class balancing and generated-sample strategies, see [Oversampling for ML](Overampling-for-ML).
 
 ## Run lifecycle and portable reproduction
 

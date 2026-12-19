@@ -30,11 +30,11 @@ samovar tools import \
 | `--url` | | Official archive URL for a database (feeds `lazy-download`). |
 | `--tool-version` | | Version stored in the key (`name:version`). |
 | `--inputs` | `--glob` | Input glob under the run output dir (6th `tools.*` slot). Scoring/viz default: `*annotations`. |
-| `--pytest` | | Run `tests/test_tool_contracts.py` for this `--type` on dest. Import is written only if the test passes. |
+| `--pytest` | | Run the matching stage-contract test for an importable stage type on dest. Import is written only if the test passes. Path-only groups (`runtime`, `compiler`, `workflow`) and database catalog entries do not have a stage contract. |
 | `--bibtex` | `--citation` | Inline BibTeX (repeatable). Several `@entry` blocks in one string become several files. `@FILE` is the same as `--bibtex-file`; `-` reads stdin. |
 | `--bibtex-file` | `--citation-file` | Path to a `.bib` / `.txt` file to link into the citation registry (repeatable). |
 
-`--type` values: `annotator` (`a`, **`feature`** / `seq2feature`), `profiler`, `reads_generator` (`reads`), `metagenome_generator` (`meta`), `table_reads_generator` (`table`), `table_scoring` (`table-scoring`), `concordance`, `sample_scoring` (`sample-score`), `sample_filtering` (`sample-filter`), `scoring` (`score`, `viz`), `reprofiler` (`ml`), **`feature_importance`** (`fi`), `export` (`corrector`, `abundance_corrector`), `annotation_converter` (`converter`), `qc` (`QC`, `trim`), `assembler`, `gene_caller`, `binner`, `binner_qc`, `binner_combine`, `mag_taxonomy`, `aligner`, `mag_quantifier`, `taxon_quantifier`, `read_assigner`, `workflow`, `runtime`, `compiler`, **`database`** (`db`).
+`--type` values: `annotator` (`a`, **`feature`** / `seq2feature`), `profiler`, `reads_generator` (`reads`), `metagenome_generator` (`meta`), `table_reads_generator` (`table`), `table_scoring` (`table-scoring`), `concordance`, `sample_scoring` (`sample-score`), `sample_filtering` (`sample-filter`), `scoring` (`score`, `viz`), `reprofiler` (`ml`), **`feature_importance`** (`fi`), `export` (`corrector`, `abundance_corrector`), `annotation_converter` (`converter`), `qc` (`QC`, `trim`), `assembler`, `gene_caller`, `binner`, `binner_qc`, `binner_combine`, `mag_taxonomy`, `aligner`, `mag_quantifier`, `taxon_quantifier`, `read_assigner`, `workflow`, `runtime`, `compiler`, **`database`** (`db`). The `runtime`, `compiler`, and `workflow` groups register executable paths used by SAMOVAR; they are not stage plugin contracts and do not support `--pytest`. `database` writes a catalog entry, not a `tools.*` plugin, and also does not support `--pytest`.
 
 Contract tests (run with `--pytest` or `pytest tests/test_tool_contracts.py --tool PATH --tool-type GROUP`):
 
