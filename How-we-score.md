@@ -192,7 +192,7 @@ Custom sample scorers and filters use `--type sample-scoring` and `--type sample
 
 Feature importance runs during the `reprofile` checkpoint, after the model has been fitted. It is not a separate exec stage.
 
-By default, only the selected model is scored. For the built-in ensemble this means the better of random forest and AdaBoost. Use `--feature-importance-all` to score every fitted model.
+By default, feature importance examines the selected model. `--feature-importance-all` examines every fitted model when the selected configuration trained more than one; the default `rfc2` trains one forest.
 
 ### Inputs
 

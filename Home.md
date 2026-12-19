@@ -36,8 +36,8 @@ Worked examples (toy, scoring, reprofiling, logistic export, phage DBs, realisti
 | [Metagenome (re-)generation](Metagenome-(re‐)generation) | Table regeneration (`direct` / bootstrap / VAE / CAMISIM table / …) vs simulating FASTQ; QC trimmed dirs; `--reannotation-level`. |
 | [How we score](How-we-score) | Per-read vs profile (OPAL-style) metrics, table/sample scores, feature importance, plot files. |
 | [Benchmark](Benchmark) | `--mode benchmark` stops at `viz_initial`. Repeats, summary, and the phage index example. |
-| [Reprofiling](Reprofiling) | Ensemble / forest / AdaBoost / linear; custom `--type ml`; export of `taxid_SAMOVAR`. |
-| [Oversampling for ML](Overampling-for-ML) | Python reprofiler vs samovaR table boiling. |
+| [Reprofiling](Reprofiling) | Default `rfc2`, other built-in read-level models, explicit RF/AdaBoost ensemble, and custom `--type ml`. |
+| [Training data](Overampling-for-ML) | Optional resampling of regenerated annotation rows is separate from read-level model fitting. |
 | [Assembly-based annotation](Assembly-based-annotation) | MAG pipeline as an annotator. Stable `MAG_ID` (tetranucleotide homology) or `MAP_MAG_ID` (map onto the initial MAGs). |
 | [Sample regeneration with samovaR](Sample-regeneration-with-samovaR) | R package: GMrepo / phyloseq → preprocess → `samovar_boil`. |
 | [Manual: abundance table generation with R](Manual:-abundance-table-generation-with-R) | Longer GMrepo comparison (PCoA of real vs generated). |
@@ -68,8 +68,8 @@ Worked examples (toy, scoring, reprofiling, logistic export, phage DBs, realisti
 | Update | `samovar update` pulls the installed checkout and runs `./install.sh full ask`. `samovar update --auto` refreshes tools already in the config and does not ask. |
 | Prepare / generate import | Both commands offer import or supported installation for selected tools. `--autoimport 1` records available tools and asks about unresolved ones in a terminal; `--autoimport 0` imports or installs nothing. |
 | Benchmark and repeats | `samovar prepare --mode benchmark` stops at `viz_initial`. `--repeat N` runs independent generated communities or resampled FASTQs and writes `summary/statistics.csv` with 95% bootstrap intervals. |
-| MAG id | Bin filenames are not ids. Homology (`--mag-mode homology`, default) assigns `M0001`, … from a k=4 profile and reuses them after reassembly. `map-initial` maps reads onto the initial MAGs (`MAP_MAG_ID`). |
-| Other features | Read `length` is a combined-table feature. Spearman heatmaps use 10 000 reads per sample (`--spearman-full` uses the full table). `--gpu` trains RandomForest / logistic regression with cuML. Illumina single-end reads are accepted (Centrifuge included). Metax and metaFlye are importable annotator / assembler slots. Empty MAG sets are skipped instead of failing the annotator. |
+| MAG identity | `homology` uses tetranucleotide composition; `map-initial` maps reads to a frozen initial reference. Homology is not ANI. |
+| Other capabilities | Supported RandomForest and logistic-regression models can use CUDA/cuML; AdaBoost is CPU-only. See the relevant stage pages for current input and tool support. |
 
 ## Typical path
 

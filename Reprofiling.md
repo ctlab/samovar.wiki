@@ -13,7 +13,7 @@ Results are written to `reprofiled_annotations/`, including:
 ## Built-in methods
 
 ```bash
-# Default: rfc2, 80 trees, confidence 2/3, GPU when cuML is available
+# Default: rfc2, 80 trees, confidence 2/3; CUDA when supported
 samovar prepare --output_dir RUN
 
 samovar prepare --output_dir RUN --reprofiler random_forest
@@ -21,13 +21,13 @@ samovar prepare --output_dir RUN --reprofiler rfc2 --no-gpu
 samovar prepare --output_dir RUN --reprofiler linear
 ```
 
-`--ml` is an alias of `--reprofiler`. `--cores` sets the training threads. `--gpu` fits RandomForest and logistic regression with cuML when CUDA is available; AdaBoost stays on CPU. A default `rfc2` run uses that GPU when cuML imports and a CUDA device is present. Otherwise it trains on CPU and says why. `--no-gpu` keeps the CPU forest.
+`--ml` is an alias of `--reprofiler`. `--cores` sets the training threads. `--gpu` requests cuML for supported RandomForest and logistic-regression models; AdaBoost remains CPU-only. `rfc2` uses CUDA when its configured cuML installation and device support it, otherwise it trains on CPU and reports why. `--no-gpu` forces the CPU forest.
 
 | Method | Behaviour |
 |---|---|
-| `ensemble` | Trains random forest and AdaBoost, compares hold-out accuracy, and keeps the better model. |
-| `random_forest` / `rf` | A 100-tree `RandomForestClassifier` over annotator votes and other features. |
-| `rfc2` / `random_forest_2` | Default. An 80-tree forest on GPU when cuML and CUDA are available, otherwise CPU. `--no-gpu` forces CPU. A read is `taxid_SAMOVAR=0` when its winning class has fewer than one training row or the predicted probability is below 2/3. The reason is `taxid_SAMOVAR_abstain_reason` (`rare_class`, `low_confidence`, or `unknown_class`). That column is metadata and is not treated as an annotator by abundance export or scoring. The confidence column keeps the model probability. |
+| `ensemble` | Explicit option: trains random forest and AdaBoost, compares hold-out accuracy, and keeps the better model. It is not the default. |
+| `random_forest` / `rf` | A 100-tree `RandomForestClassifier` over annotator votes and eligible auxiliary features. |
+| `rfc2` / `random_forest_2` | **Default.** An 80-tree forest with minimum class support 1 and confidence threshold 2/3. It uses cuML/CUDA when supported, otherwise CPU; `--no-gpu` forces CPU. An abstention is written as taxid `0` with a reason (`rare_class`, `low_confidence`, or `unknown_class`); confidence retains the model probability. |
 | `adaboost` | An `AdaBoostClassifier` with 100 estimators. |
 | `linear` | Logistic regression. Aliases are `logistic` and `logreg`. |
 
@@ -61,7 +61,7 @@ When `--use-priors` has abundance information for at least two taxa, the linear 
 
 Numeric features (including read `length`) are used directly. Built-in reprofilers fit categorical dictionaries once on the regenerated training data and save a versioned schema in `trained_model.joblib` (`samovar_preprocessing_`). Prediction, CSV streaming, validation and permutation feature importance reuse that schema. A category keeps its code across samples, subsets, row order and chunks. CSV prediction reads categorical columns as strings, preserving values such as `"001"`.
 
-`read_type` and assembly `MAG_ID` are always categorical. Other auxiliary features keep the numeric/categorical type selected at training time. Missing and previously unseen categories use `-1`; prediction does not extend or renumber the dictionaries. Missing numeric features use `0`. At prediction time, unanimous non-zero taxonomic votes override the fitted model.
+`read_type` and assembly `MAG_ID` are always categorical. Other auxiliary features keep the numeric/categorical type selected at training time. Missing and previously unseen categories use `-1`; prediction does not extend or renumber the dictionaries. Missing numeric features use `0`. Built-in reprofilers apply unanimous non-zero taxonomic-vote precedence at prediction. Imported reprofilers follow their own contract.
 
 Legacy models without a preprocessing schema remain usable when their only features are annotator taxids and `length`. Models with `read_type` or auxiliary features must be retrained from regenerated annotations. Even an all-numeric chunk cannot establish whether an old auxiliary feature was originally categorical, so these models fail explicitly rather than reconstructing a dictionary from prediction data. Unsupported saved schema versions also require retraining. Retrain at the `reprofile` checkpoint and recreate dependent predictions/reports. To preserve the original run, use `samovar branch --start-point reprofile RUN RUN-retrained`, then `prepare` and `exec` in that branch.
 
@@ -98,7 +98,7 @@ residual mismatch. Native profiler outputs are not resampled by this operation.
 
 ## Feature importance
 
-Feature importance runs when the reprofiler is trained. The default hook examines the selected model; with an ensemble, `--feature-importance-all` examines every fitted model.
+Feature importance runs when the reprofiler is trained. The hook examines the selected model by default. `--feature-importance-all` scores every fitted model when more than one was trained.
 
 Outputs go to `feature_importance_plots/` and are included in MultiQC before the Reprofiled section. Disable the hook with:
 
