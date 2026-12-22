@@ -138,6 +138,7 @@ Start-point checks are deliberately lightweight. In particular:
 
 - Ground truth for initial reads comes from `taxid:<digits>` (or `kraken:taxid|<digits>`) in FASTQ headers, or from `--initial-ground-truth-table` (a `seq→taxid` TSV) and `profile_truth` in `--input_config`. Without any of those sources, combined initial tables have no `true` column.
 - By default, each annotator output is ingested incrementally into `{sample}.annotation.csv`, leaving a `{sample}_{run}.ingested` marker and streaming into `combined_annotation_table.csv` at `combine_initial` / `combine_regenerated`. Pass `--no-incremental-annotations` on `samovar prepare` to keep every raw `*.out` file for one-shot directory combining.
+- Successful per-sample classifier output is retained if incremental ingestion fails. Completion records under the reports directory’s `.tmp/classified/` allow resume to retry ingestion without repeating classification when the command, inputs and outputs are unchanged. `--redo` forces classification again.
 - A later `exec` verifies expected profile and annotator artifacts, not only `.done` files: a missing `*.profile.csv`, `*.ingested` marker, `combined_annotation_table.csv`, or `quality_scores.csv` reruns the corresponding stage.
 - `combine_initial` and `combine_regenerated` only check that at least one `*.out` or `*.ingested` file exists. The selected parser may still reject an unsupported report format.
 - `seed_genomes` has a weak start check, so a successful checkup does not prove that every required genome can be resolved.

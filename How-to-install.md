@@ -131,6 +131,15 @@ Required programs (must be present after `./install.sh`):
 | **C++ combiner** | Merge annotator reports (`make -C src/cpp`) |
 | **cnsplots / altair** | Pipeline plots |
 
+The native annotation combiner is required for per-read annotation. `install.sh`
+builds it with a C++17 compiler and verifies that it can load. On Slurm, install
+in the exact checkout used by the job and make its shared libraries available
+on the compute nodes. A compatible prebuilt helper allows execution without a
+compiler on those nodes. A missing or incompatible helper stops annotation
+before classifiers run, including resumed pipelines. Repair it with
+`./install.sh` on a host compatible with the compute nodes. Profile-only
+annotation does not require this combiner.
+
 The plain core install does not require external annotators. `./install.sh full` installs Kraken2 and Kaiju, including their database-building helpers, in separate conda environments and registers absolute executable paths in the main config. Installation failure for either annotator stops `full` with an error.
 
 `./install.sh ask` prompts for these two tools: import an existing binary/conda environment or choose installation into a managed sidecar. The installation choice uses the same mechanism as `full` and the individual commands `./install.sh Kraken2` / `./install.sh Kaiju`. `full ask` includes these prompts along with the optional tools. No classifier environment is added to the shared runtime PATH. Reference databases remain a separate setup step.
