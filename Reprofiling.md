@@ -96,6 +96,15 @@ The resampler draws complete regenerated rows with replacement. Its output
 provenance; `resampling.json` records the solver, seed, support gaps and
 residual mismatch. Native profiler outputs are not resampled by this operation.
 
+The `.predictions.json` manifest lists the current prediction CSVs, so older
+aggregates or samples cannot replace a newly fitted result. Training and
+prediction CSVs have `*.artifact.json` sidecars declaring their kind,
+completed row count, columns and file identity. Keep these records with the CSVs:
+resume checks prediction schema and file integrity before trusting a completed
+reprofile checkpoint. A missing or changed prediction record requires rerunning
+`reprofile`; training tables are never prediction/report inputs. Reporting keeps
+completed prediction CATs unchanged, including combined-only runs.
+
 ## Feature importance
 
 Feature importance runs when the reprofiler is trained. The hook examines the selected model by default. `--feature-importance-all` scores every fitted model when more than one was trained.

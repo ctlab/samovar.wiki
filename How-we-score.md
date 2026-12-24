@@ -15,7 +15,6 @@ Rescore a finished stage using the same public commands as the checkpoints:
 ```bash
 samovar score annotators --annotation-dir RUN/regenerated_annotations \
   --output-dir RUN/regenerated_annotations_plots \
-  --csv RUN/regenerated_annotations/combined_annotation_table.csv \
   --config RUN/.log/configs/config_scoring.yaml
 samovar score profiles --output-dir RUN --stage regenerated \
   --config RUN/.log/configs/config_scoring.yaml
@@ -131,7 +130,9 @@ assignment coverage is distinct from confidence-observation coverage in
 
 ## Visualization options
 
-`samovar prepare` records `viz.full`, `viz.opal`, `viz.metrics_sample` and `viz.metrics` in the scoring config. `--viz-full` adds detailed heatmaps and correlation plots; profile metrics are computed independently of this option. `--viz-opal` requests external OPAL when installed. `--viz-metrics-sample N` samples the generic read-quality calculation; rank-aware binning and profile scores use their own stage data. `samovar multiqc --output_dir RUN` rebuilds the report from completed artifacts.
+`samovar prepare` records `viz.full`, `viz.opal`, `viz.metrics_sample` and `viz.metrics` in the scoring config. `--viz-full` adds detailed heatmaps and correlation plots; profile metrics are computed independently of this option. `--viz-opal` requests external OPAL when installed. `--viz-metrics-sample N` selects a reproducible subset while reading CSV chunks for read-quality scores and detailed read plots. Paired mates stay together, so the limit can be exceeded to retain a complete fragment. Consensus mean confidence is accumulated over the full sample before selecting rows. `annotation_sampling.json` records the full input size, selected size and seed. Rank-aware binning still uses every input fragment, with temporary disk-backed deduplication; profile scores and MultiQC profiles also count the full input in chunks. With `N=0`, read-quality scores use all rows; if their materialized data exceeds the scoring memory budget, the command fails with a request to choose a finite subset or increase `--mem`. `samovar multiqc --output_dir RUN` rebuilds the report from completed artifacts.
+
+Scoring never rewrites an input CAT. Old commands with `--csv` inside the annotation directory keep that input unchanged. A separate `--csv` destination exports a complete table only when scoring has not sampled it. Training draws are excluded from annotation discovery.
 
 ## Spearman heatmaps and MultiQC
 
